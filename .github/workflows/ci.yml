@@ -33,20 +33,39 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [desktop, extension]
+        include:
+          - project: desktop
+            has_lock: true
+          - project: extension
+            has_lock: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      
+      - name: Cache npm dependencies (desktop)
+        if: matrix.has_lock
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles(format('{0}/package-lock.json', matrix.project)) }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+      
+      - name: Install dependencies
+        working-directory: ${{ matrix.project }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+        shell: bash
       
       - name: Run npm audit
         working-directory: ${{ matrix.project }}
-        run: |
-          npm install --package-lock-only
-          npm audit --audit-level=moderate
+        run: npm audit --audit-level=moderate
         continue-on-error: true  # Don't fail build for moderate issues, just warn
 
   # ============================================================================
@@ -126,8 +145,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: desktop/package-lock.json
+      
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-desktop-${{ hashFiles('desktop/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-desktop-
       
       - uses: dtolnay/rust-action@stable
       
@@ -143,7 +168,13 @@ jobs:
       
       - name: Install npm dependencies
         working-directory: desktop
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+        shell: bash
       
       - name: Run Svelte check
         working-directory: desktop
@@ -163,12 +194,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: extension/package-lock.json
+      
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-extension-${{ hashFiles('extension/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-extension-
       
       - name: Install dependencies
         working-directory: extension
-        run: npm ci
+        run: npm install
       
       - name: Compile TypeScript
         working-directory: extension
@@ -231,8 +268,17 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
       
+      - name: Cache cargo-deny
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-deny
+          key: ${{ runner.os }}-cargo-deny
+      
       - name: Install cargo-deny
-        run: cargo install cargo-deny --locked
+        run: |
+          if ! command -v cargo-deny &> /dev/null; then
+            cargo install cargo-deny --locked
+          fi
       
       - name: Check licenses
         run: cargo deny check licenses

@@ -51,6 +51,7 @@ jobs:
     needs: pre-check
     runs-on: macos-latest
     strategy:
+      fail-fast: false
       matrix:
         target: [x86_64-apple-darwin, aarch64-apple-darwin]
     steps:
@@ -61,8 +62,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: desktop/package-lock.json
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('desktop/package-lock.json', 'desktop/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
 
       - name: Install Rust
         uses: dtolnay/rust-action@stable
@@ -77,7 +84,13 @@ jobs:
 
       - name: Install npm dependencies
         working-directory: desktop
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+        shell: bash
 
       - name: Build macOS app (${{ matrix.target }})
         working-directory: desktop
@@ -113,8 +126,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: desktop/package-lock.json
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('desktop/package-lock.json', 'desktop/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
 
       - name: Install Rust
         uses: dtolnay/rust-action@stable
@@ -129,7 +148,13 @@ jobs:
 
       - name: Install npm dependencies
         working-directory: desktop
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+        shell: bash
 
       - name: Build Windows app
         working-directory: desktop
@@ -169,8 +194,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: desktop/package-lock.json
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('desktop/package-lock.json', 'desktop/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
 
       - name: Install Rust
         uses: dtolnay/rust-action@stable
@@ -198,7 +229,13 @@ jobs:
 
       - name: Install npm dependencies
         working-directory: desktop
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+        shell: bash
 
       - name: Build Linux app
         working-directory: desktop
@@ -236,12 +273,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
-          cache: 'npm'
-          cache-dependency-path: extension/package-lock.json
+
+      - name: Cache npm dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-ext-${{ hashFiles('extension/package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-ext-
 
       - name: Install dependencies
         working-directory: extension
-        run: npm ci
+        run: npm install
 
       - name: Build Chrome extension
         working-directory: extension
