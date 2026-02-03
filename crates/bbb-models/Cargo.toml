@@ -1,0 +1,25 @@
+[package]
+name = "bbb-models"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tokio = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true, features = ["stream"] }
+tracing = { workspace = true }
+anyhow = { workspace = true }
+tokio-util = { version = "0.7", features = ["io"] }
+futures = "0.3"
+sha2 = "0.10"
+hex = "0.4"
+sys-info = "0.9"
+dirs = "5.0"
+
+[dev-dependencies]
+tempfile = "3.8"

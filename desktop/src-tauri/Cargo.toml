@@ -1,0 +1,32 @@
+[package]
+name = "blah-blah-blah-desktop"
+version = "0.1.0"
+description = "Universal real-time voice translation - Desktop App"
+authors = ["blah..blah..blah Contributors"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/yourusername/blah-blah-blah"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "1.5", features = [] }
+
+[dependencies]
+tauri = { version = "1.5", features = ["shell-open", "system-tray"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+anyhow = { workspace = true }
+
+# Internal dependencies
+bbb-core = { workspace = true }
+bbb-audio = { workspace = true }
+bbb-transcribe = { workspace = true }
+bbb-translate = { workspace = true }
+bbb-tts = { workspace = true }
+bbb-config = { workspace = true }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

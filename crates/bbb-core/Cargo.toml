@@ -1,0 +1,29 @@
+[package]
+name = "bbb-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Workspace dependencies
+tokio = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+futures = { workspace = true }
+
+# Internal dependencies
+bbb-audio = { workspace = true }
+bbb-transcribe = { workspace = true }
+bbb-translate = { workspace = true }
+bbb-tts = { workspace = true }
+bbb-config = { workspace = true }
+
+[dev-dependencies]
+tokio-test = { workspace = true }
+mockall = { workspace = true }

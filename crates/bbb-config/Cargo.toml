@@ -1,0 +1,21 @@
+[package]
+name = "bbb-config"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Workspace dependencies
+tokio = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+dirs = { workspace = true }
+keyring = { workspace = true }
+chrono = { workspace = true }
+
+# Internal dependencies
+bbb-core = { workspace = true }

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>blah..blah..blah</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div class="header">
+        <div class="logo">
+          <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+          <span class="logo-text">blah..blah..blah</span>
+        </div>
+        <span class="beta-badge">BETA</span>
+      </div>
+
+      <div class="content">
+        <div class="beta-notice">
+          🎉 All features free during beta!
+        </div>
+
+        <div class="status" id="status">
+          <div class="status-indicator" id="status-indicator"></div>
+          <span id="status-text">Ready</span>
+        </div>
+
+        <div class="language-selectors">
+          <div class="select-group">
+            <label>From</label>
+            <select id="source-lang">
+              <option value="auto">Auto-detect</option>
+              <option value="en">English</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="it">Italian</option>
+              <option value="pt">Portuguese</option>
+              <option value="ru">Russian</option>
+              <option value="zh">Chinese</option>
+              <option value="ja">Japanese</option>
+              <option value="ko">Korean</option>
+              <option value="ar">Arabic</option>
+            </select>
+          </div>
+
+          <div class="arrow">→</div>
+
+          <div class="select-group">
+            <label>To</label>
+            <select id="target-lang">
+              <option value="en" selected>English</option>
+              <option value="es">Spanish</option>
+              <option value="fr">French</option>
+              <option value="de">German</option>
+              <option value="it">Italian</option>
+              <option value="pt">Portuguese</option>
+              <option value="ru">Russian</option>
+              <option value="zh">Chinese</option>
+              <option value="ja">Japanese</option>
+              <option value="ko">Korean</option>
+              <option value="ar">Arabic</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="options">
+          <label class="checkbox">
+            <input type="checkbox" id="show-original" checked />
+            <span>Show original text</span>
+          </label>
+          
+          <label class="checkbox beta-feature">
+            <input type="checkbox" id="use-cloud" />
+            <span>Use cloud API (beta)</span>
+            <span class="beta-tag">FREE</span>
+          </label>
+        </div>
+
+        <button id="toggle-btn" class="toggle-btn">
+          <span id="btn-text">Start Translation</span>
+        </button>
+
+        <div class="translation-preview" id="preview">
+          <p class="preview-label">Latest translation:</p>
+          <p class="preview-text" id="preview-text">-</p>
+        </div>
+      </div>
+
+      <div class="footer">
+        <a href="#" id="feedback-link">Feedback</a>
+        <span class="divider">•</span>
+        <a href="#" id="help-link">Help</a>
+      </div>
+    </div>
+
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>

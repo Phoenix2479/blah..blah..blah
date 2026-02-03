@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- For audio capture -->
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    
+    <!-- For system audio capture (if using CoreAudio) -->
+    <key>com.apple.security.temporary-exception.audio-unit-host</key>
+    <true/>
+    
+    <!-- Network access for cloud APIs -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    
+    <!-- File access for saving recordings -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    
+    <!-- Microphone access -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>blah..blah..blah needs microphone access to capture audio for translation.</string>
+</dict>
+</plist>

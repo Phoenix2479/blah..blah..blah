@@ -1,0 +1,27 @@
+[package]
+name = "bbb-payments"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+tokio = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+reqwest = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+
+# Stripe SDK
+async-stripe = { version = "0.31", features = ["runtime-tokio-hyper"] }
+
+# Internal
+bbb-config = { workspace = true }
+bbb-core = { workspace = true }
+
+[dev-dependencies]
+tokio-test = { workspace = true }
+mockall = { workspace = true }

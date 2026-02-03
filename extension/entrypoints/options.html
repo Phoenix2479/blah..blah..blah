@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings - blah..blah..blah</title>
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header class="header">
+        <div class="logo">
+          <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+          </svg>
+          <h1>blah..blah..blah Settings</h1>
+        </div>
+      </header>
+
+      <main class="main">
+        <div class="settings-grid">
+          <!-- General Settings -->
+          <section class="card">
+            <h2>General</h2>
+            
+            <div class="form-group">
+              <label for="subtitle-position">Subtitle Position</label>
+              <select id="subtitle-position">
+                <option value="bottom">Bottom</option>
+                <option value="top">Top</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="font-size">Font Size: <span id="font-size-value">24</span>px</label>
+              <input type="range" id="font-size" min="12" max="48" value="24" />
+            </div>
+
+            <div class="form-group">
+              <label for="opacity">Background Opacity: <span id="opacity-value">80</span>%</label>
+              <input type="range" id="opacity" min="0" max="100" value="80" />
+            </div>
+          </section>
+
+          <!-- API Keys -->
+          <section class="card">
+            <h2>API Keys</h2>
+            <p class="description">
+              Add your own API keys for cloud translation services. These are stored securely in your browser.
+            </p>
+
+            <div class="api-key-group">
+              <label>OpenAI API Key</label>
+              <div class="api-key-input">
+                <input type="password" id="openai-key" placeholder="sk-..." />
+                <button id="save-openai" class="btn-secondary">Save</button>
+              </div>
+              <span class="api-status" id="openai-status">Not set</span>
+            </div>
+
+            <div class="api-key-group">
+              <label>DeepL API Key</label>
+              <div class="api-key-input">
+                <input type="password" id="deepl-key" placeholder="..." />
+                <button id="save-deepl" class="btn-secondary">Save</button>
+              </div>
+              <span class="api-status" id="deepl-status">Not set</span>
+            </div>
+
+            <div class="api-key-group">
+              <label>ElevenLabs API Key</label>
+              <div class="api-key-input">
+                <input type="password" id="elevenlabs-key" placeholder="..." />
+                <button id="save-elevenlabs" class="btn-secondary">Save</button>
+              </div>
+              <span class="api-status" id="elevenlabs-status">Not set</span>
+            </div>
+          </section>
+
+          <!-- Subscription -->
+          <section class="card">
+            <h2>Subscription</h2>
+            <div class="subscription-info">
+              <div class="tier-badge" id="tier-badge">Free</div>
+              <p id="subscription-status">You're on the Free plan</p>
+            </div>
+            <a href="https://blahblahblah.dev/subscription" target="_blank" class="btn-primary">
+              Upgrade to Pro
+            </a>
+          </section>
+
+          <!-- Advanced -->
+          <section class="card">
+            <h2>Advanced</h2>
+            
+            <div class="form-group">
+              <label class="checkbox">
+                <input type="checkbox" id="telemetry" />
+                <span>Enable anonymous telemetry</span>
+              </label>
+              <p class="help-text">Help us improve by sending anonymous usage data</p>
+            </div>
+
+            <div class="form-group">
+              <button id="reset-settings" class="btn-danger">Reset All Settings</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="actions">
+          <button id="save-all" class="btn-primary btn-large">Save Changes</button>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <p>blah..blah..blah v0.1.0 • <a href="https://github.com/yourusername/blah-blah-blah" target="_blank">GitHub</a></p>
+      </footer>
+    </div>
+
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>

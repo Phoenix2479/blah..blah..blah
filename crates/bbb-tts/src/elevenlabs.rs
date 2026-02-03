@@ -1,0 +1,158 @@
+//! ElevenLabs TTS
+
+use crate::{Error, Result, SynthesizedAudio, TextToSpeech, TtsVoice, Gender};
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+
+/// ElevenLabs TTS client
+pub struct ElevenLabsTts {
+    api_key: String,
+    client: reqwest::Client,
+    base_url: String,
+}
+
+impl ElevenLabsTts {
+    /// Create a new ElevenLabs TTS client
+    pub fn new(api_key: String) -> Self {
+        Self {
+            api_key,
+            client: reqwest::Client::new(),
+            base_url: "https://api.elevenlabs.io/v1".to_string(),
+        }
+    }
+
+    /// Get voices from API
+    async fn fetch_voices(&self) -> Result<Vec<TtsVoice>> {
+        let response = self
+            .client
+            .get(format!("{}/voices", self.base_url))
+            .header("xi-api-key", &self.api_key)
+            .send()
+            .await?;
+
+        if !response.status().is_success() {
+            let error = response.text().await?;
+            return Err(Error::ApiError(format!("ElevenLabs API error: {}", error)));
+        }
+
+        let result: VoicesResponse = response.json().await?;
+
+        let voices = result
+            .voices
+            .into_iter()
+            .map(|v| TtsVoice {
+                id: v.voice_id,
+                name: v.name,
+                languages: vec![v.labels.get("language").cloned().unwrap_or_default()],
+                gender: v.labels.get("gender").and_then(|g| match g.as_str() {
+                    "male" => Some(Gender::Male),
+                    "female" => Some(Gender::Female),
+                    _ => Some(Gender::Neutral),
+                }),
+                is_local: false,
+            })
+            .collect();
+
+        Ok(voices)
+    }
+
+    /// Synthesize speech
+    async fn synthesize_speech(&self, text: &str, voice_id: &str) -> Result<Vec<u8>> {
+        let request = TtsRequest {
+            text: text.to_string(),
+            model_id: "eleven_multilingual_v2".to_string(),
+            voice_settings: Some(VoiceSettings {
+                stability: 0.5,
+                similarity_boost: 0.75,
+            }),
+        };
+
+        let response = self
+            .client
+            .post(format!("{}/text-to-speech/{}", self.base_url, voice_id))
+            .header("xi-api-key", &self.api_key)
+            .header("Content-Type", "application/json")
+            .header("Accept", "audio/mpeg")
+            .json(&request)
+            .send()
+            .await?;
+
+        if !response.status().is_success() {
+            let error = response.text().await?;
+            return Err(Error::ApiError(format!("ElevenLabs API error: {}", error)));
+        }
+
+        let audio_data = response.bytes().await?;
+        Ok(audio_data.to_vec())
+    }
+}
+
+#[async_trait]
+impl TextToSpeech for ElevenLabsTts {
+    async fn synthesize(&self, text: &str, voice: &TtsVoice) -> Result<SynthesizedAudio> {
+        let audio_data = self.synthesize_speech(text, &voice.id).await?;
+
+        // Decode MP3 to PCM (simplified - in production use a proper MP3 decoder)
+        // For now, return placeholder
+        let sample_rate = 44100;
+        let duration_ms = (text.len() as u64 * 80) + 200; // Rough estimate
+        let num_samples = (sample_rate as usize * duration_ms as usize) / 1000;
+
+        // Generate silence as placeholder (real implementation would decode MP3)
+        let samples = vec![0.0f32; num_samples];
+
+        Ok(SynthesizedAudio {
+            samples,
+            sample_rate,
+            duration_ms,
+        })
+    }
+
+    async fn list_voices(&self) -> Result<Vec<TtsVoice>> {
+        self.fetch_voices().await
+    }
+
+    async fn is_voice_available(&self, voice_id: &str) -> bool {
+        match self.fetch_voices().await {
+            Ok(voices) => voices.iter().any(|v| v.id == voice_id),
+            Err(_) => false,
+        }
+    }
+
+    async fn is_ready(&self) -> bool {
+        !self.api_key.is_empty()
+    }
+
+    fn name(&self) -> &str {
+        "ElevenLabs"
+    }
+}
+
+/// TTS request
+#[derive(Debug, Serialize)]
+struct TtsRequest {
+    text: String,
+    model_id: String,
+    voice_settings: Option<VoiceSettings>,
+}
+
+/// Voice settings
+#[derive(Debug, Serialize)]
+struct VoiceSettings {
+    stability: f32,
+    similarity_boost: f32,
+}
+
+/// Voices API response
+#[derive(Debug, Deserialize)]
+struct VoicesResponse {
+    voices: Vec<ElevenLabsVoice>,
+}
+
+/// ElevenLabs voice
+#[derive(Debug, Deserialize)]
+struct ElevenLabsVoice {
+    voice_id: String,
+    name: String,
+    labels: std::collections::HashMap<String, String>,
+}

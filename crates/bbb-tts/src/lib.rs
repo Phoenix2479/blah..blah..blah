@@ -1,0 +1,195 @@
+//! # bbb-tts
+//!
+//! Text-to-speech for blah..blah..blah.
+//!
+//! Supports local (Piper) and cloud (ElevenLabs) TTS.
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+pub mod elevenlabs;
+pub mod local;
+
+pub use elevenlabs::ElevenLabsTts;
+pub use local::PiperTts;
+
+/// Errors that can occur during TTS
+#[derive(Error, Debug)]
+pub enum Error {
+    #[error("Voice not found: {0}")]
+    VoiceNotFound(String),
+
+    #[error("Model loading failed: {0}")]
+    ModelLoadFailed(String),
+
+    #[error("Synthesis failed: {0}")]
+    SynthesisFailed(String),
+
+    #[error("API error: {0}")]
+    ApiError(String),
+
+    #[error("Audio playback error: {0}")]
+    PlaybackError(String),
+
+    #[error("Network error: {0}")]
+    Network(#[from] reqwest::Error),
+
+    #[error("IO error: {0}")]
+    Io(#[from] std::io::Error),
+}
+
+/// Result type for TTS operations
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// Synthesized audio output
+#[derive(Debug, Clone)]
+pub struct SynthesizedAudio {
+    /// Raw PCM samples
+    pub samples: Vec<f32>,
+    /// Sample rate
+    pub sample_rate: u32,
+    /// Duration in milliseconds
+    pub duration_ms: u64,
+}
+
+/// Voice information
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TtsVoice {
+    /// Unique voice ID
+    pub id: String,
+    /// Voice name
+    pub name: String,
+    /// Language codes this voice supports
+    pub languages: Vec<String>,
+    /// Gender
+    pub gender: Option<Gender>,
+    /// Whether this is a local voice
+    pub is_local: bool,
+}
+
+/// Voice gender
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Gender {
+    Male,
+    Female,
+    Neutral,
+}
+
+/// TTS trait for different implementations
+#[async_trait]
+pub trait TextToSpeech: Send + Sync {
+    /// Synthesize text to speech
+    async fn synthesize(&self, text: &str, voice: &TtsVoice) -> Result<SynthesizedAudio>;
+
+    /// List available voices
+    async fn list_voices(&self) -> Result<Vec<TtsVoice>>;
+
+    /// Check if a specific voice is available
+    async fn is_voice_available(&self, voice_id: &str) -> bool;
+
+    /// Check if TTS is ready
+    async fn is_ready(&self) -> bool;
+
+    /// Get implementation name
+    fn name(&self) -> &str;
+}
+
+/// TTS options
+#[derive(Debug, Clone)]
+pub struct TtsOptions {
+    /// Speech rate (1.0 = normal)
+    pub speed: f32,
+    /// Pitch (1.0 = normal)
+    pub pitch: f32,
+    /// Volume (1.0 = normal)
+    pub volume: f32,
+}
+
+impl Default for TtsOptions {
+    fn default() -> Self {
+        Self {
+            speed: 1.0,
+            pitch: 1.0,
+            volume: 1.0,
+        }
+    }
+}
+
+/// Play audio through default output device
+pub fn play_audio(audio: &SynthesizedAudio) -> Result<()> {
+    use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+    use std::sync::Arc;
+
+    let host = cpal::default_host();
+    let device = host
+        .default_output_device()
+        .ok_or_else(|| Error::PlaybackError("No output device available".to_string()))?;
+
+    let config = device
+        .default_output_config()
+        .map_err(|e| Error::PlaybackError(e.to_string()))?;
+
+    // Resample if needed
+    let samples = if config.sample_rate().0 != audio.sample_rate {
+        // Simple resampling - in production use rubato
+        audio.samples.clone()
+    } else {
+        audio.samples.clone()
+    };
+
+    let sample_index = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let samples = Arc::new(samples);
+
+    let stream = match config.sample_format() {
+        cpal::SampleFormat::F32 => build_output_stream::<f32>(&device, &config, samples, sample_index),
+        cpal::SampleFormat::I16 => build_output_stream::<i16>(&device, &config, samples, sample_index),
+        cpal::SampleFormat::U16 => build_output_stream::<u16>(&device, &config, samples, sample_index),
+        _ => Err(Error::PlaybackError("Unsupported sample format".to_string())),
+    }?;
+
+    stream.play().map_err(|e| Error::PlaybackError(e.to_string()))?;
+
+    // Block until playback completes
+    std::thread::sleep(std::time::Duration::from_millis(audio.duration_ms));
+
+    Ok(())
+}
+
+fn build_output_stream<T>(
+    device: &cpal::Device,
+    config: &cpal::SupportedOutputConfig,
+    samples: Arc<Vec<f32>>,
+    sample_index: Arc<std::sync::atomic::AtomicUsize>,
+) -> Result<cpal::Stream>
+where
+    T: cpal::SizedSample + From<f32>,
+{
+    let stream_config = cpal::StreamConfig {
+        channels: config.channels(),
+        sample_rate: config.sample_rate(),
+        buffer_size: cpal::BufferSize::Default,
+    };
+
+    let stream = device
+        .build_output_stream(
+            &stream_config,
+            move |data: &mut [T], _: &cpal::OutputCallbackInfo| {
+                let idx = sample_index.load(std::sync::atomic::Ordering::Relaxed);
+                for (i, sample) in data.iter_mut().enumerate() {
+                    *sample = samples
+                        .get(idx + i)
+                        .map(|&s| T::from(s))
+                        .unwrap_or_else(|| T::from(0.0f32));
+                }
+                sample_index
+                    .fetch_add(data.len(), std::sync::atomic::Ordering::Relaxed);
+            },
+            |err| eprintln!("Stream error: {}", err),
+            None,
+        )
+        .map_err(|e| Error::PlaybackError(e.to_string()))?;
+
+    Ok(stream)
+}

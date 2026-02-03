@@ -1,0 +1,82 @@
+# Rust
+/target
+**/target/
+**/*.rs.bk
+Cargo.lock
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Tauri
+desktop/src-tauri/target
+desktop/dist
+
+# Extension
+extension/dist/
+extension/.output/
+extension/*.zip
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.vs/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Testing
+/coverage
+.nyc_output
+*.lcov
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Model files (large binaries)
+*.bin
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.gguf
+models/
+
+# Debug
+*.pdb
+*.ilk
+
+# Release artifacts
+releases/
+*.dmg
+*.msi
+*.exe
+*.AppImage
+*.deb
+*.rpm
+*.tar.gz
+
+# Secrets
+*.pem
+*.key
