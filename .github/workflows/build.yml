@@ -24,7 +24,11 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
 
       - name: Install Rust
-        uses: dtolnay/rust-action@stable
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          profile: minimal
+          override: true
 
       - name: Install dependencies
         run: |
@@ -58,7 +62,11 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
 
       - name: Install Rust
-        uses: dtolnay/rust-action@stable
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          profile: minimal
+          override: true
 
       - name: Install dependencies
         run: |
@@ -92,7 +100,11 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
 
       - name: Install Rust
-        uses: dtolnay/rust-action@stable
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          profile: minimal
+          override: true
 
       - name: Install dependencies
         run: |
