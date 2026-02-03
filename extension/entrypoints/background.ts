@@ -1,11 +1,15 @@
+import { defineBackground } from 'wxt/background';
 import browser from 'webextension-polyfill';
 import type { BackgroundMessage, Settings } from '../lib/types';
 
 // Track active recordings
 const activeRecordings = new Map<number, MediaStream>();
 
-// Message handler
-browser.runtime.onMessage.addListener(async (message: BackgroundMessage, sender) => {
+export default defineBackground(() => {
+  console.log('[bbb] Background script loaded');
+  
+  // Message handler
+  browser.runtime.onMessage.addListener(async (message: BackgroundMessage, sender) => {
   switch (message.type) {
     case 'START_RECORDING':
       return startRecording(message.tabId, message.settings);
@@ -177,3 +181,4 @@ browser.runtime.onStartup.addListener(async () => {
   // Clear any stale recordings
   await browser.storage.local.set({ activeTabs: [] });
 });
+}); // Close defineBackground

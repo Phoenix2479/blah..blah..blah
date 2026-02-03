@@ -1,3 +1,5 @@
+import { defineContentScript } from 'wxt/content-script';
+import browser from 'webextension-polyfill';
 import { SubtitleOverlayImpl } from '../components/subtitle-overlay';
 import type { Settings, TranslationMessage } from '../lib/types';
 
