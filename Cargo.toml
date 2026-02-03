@@ -51,7 +51,6 @@ tracing-subscriber = "0.3"
 
 # Configuration
 config = "0.14"
-dirs = "5.0"
 
 # Security (API key storage)
 keyring = "2.3"
