@@ -185,7 +185,7 @@ await invoke('select_audio_device', { deviceId: 'device-id' });
 // Set API key
 await invoke('set_api_key', { 
   keyType: 'openai', 
-  apiKey: 'sk-...' 
+  apiKey: 'YOUR_API_KEY_HERE' 
 });
 
 // Get API key status
