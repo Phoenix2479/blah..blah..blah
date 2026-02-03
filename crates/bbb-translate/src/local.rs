@@ -2,7 +2,7 @@
 
 use crate::{Error, Result, Translation, Translator};
 use async_trait::async_trait;
-use bbb_core::Language;
+use bbb_types::Language;
 use std::path::PathBuf;
 
 /// NLLB (No Language Left Behind) local translator

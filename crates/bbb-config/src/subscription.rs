@@ -1,6 +1,6 @@
 //! Subscription management
 
-use bbb_core::{Feature, SubscriptionTier};
+use bbb_types::{Feature, SubscriptionTier};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 

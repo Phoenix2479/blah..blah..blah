@@ -5,7 +5,7 @@
 //! Supports local (NLLB) and cloud (DeepL, OpenAI) translation.
 
 use async_trait::async_trait;
-use bbb_core::Language;
+use bbb_types::Language;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -143,4 +143,4 @@ pub fn nllb_language_code(lang: &Language) -> Option<&'static str> {
     }
 }
 
-use bbb_core::Language;
+use bbb_types::Language;

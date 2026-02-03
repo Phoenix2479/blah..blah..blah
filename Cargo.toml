@@ -57,6 +57,7 @@ tokio-test = "0.4"
 mockall = "0.12"
 
 # Internal crates
+bbb-types = { path = "crates/bbb-types" }
 bbb-core = { path = "crates/bbb-core" }
 bbb-audio = { path = "crates/bbb-audio" }
 bbb-transcribe = { path = "crates/bbb-transcribe" }

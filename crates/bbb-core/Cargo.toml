@@ -18,11 +18,11 @@ uuid = { workspace = true }
 futures = { workspace = true }
 
 # Internal dependencies
+bbb-types = { workspace = true }
 bbb-audio = { workspace = true }
 bbb-transcribe = { workspace = true }
 bbb-translate = { workspace = true }
 bbb-tts = { workspace = true }
-bbb-config = { workspace = true }
 
 [dev-dependencies]
 tokio-test = { workspace = true }

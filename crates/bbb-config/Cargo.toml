@@ -18,4 +18,4 @@ keyring = { workspace = true }
 chrono = { workspace = true }
 
 # Internal dependencies
-bbb-core = { workspace = true }
+bbb-types = { workspace = true }

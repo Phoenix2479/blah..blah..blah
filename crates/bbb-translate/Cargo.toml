@@ -16,4 +16,4 @@ reqwest = { workspace = true }
 tracing = { workspace = true }
 
 # Internal dependencies
-bbb-core = { workspace = true }
+bbb-types = { workspace = true }

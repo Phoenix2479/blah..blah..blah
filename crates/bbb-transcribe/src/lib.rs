@@ -6,7 +6,7 @@
 
 use async_trait::async_trait;
 use bbb_audio::AudioChunk;
-use bbb_core::Language;
+use bbb_types::Language;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 

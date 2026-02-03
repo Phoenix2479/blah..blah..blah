@@ -1,6 +1,6 @@
 //! Configuration management for blah..blah..blah
 
-use bbb_core::{BufferMode, Language, OutputMode, SubscriptionTier};
+use bbb_types::{BufferMode, Language, OutputMode, SubscriptionTier};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use thiserror::Error;
@@ -96,7 +96,7 @@ impl AppConfig {
         self.subscription.tier != SubscriptionTier::Free || self.subscription.trial_active
     }
 
-    pub fn has_feature(&self, feature: bbb_core::Feature) -> bool {
+    pub fn has_feature(&self, feature: bbb_types::Feature) -> bool {
         self.subscription.tier.has_feature(feature)
     }
 }

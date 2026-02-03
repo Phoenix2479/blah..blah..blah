@@ -3,7 +3,7 @@
 use crate::{Error, Result, Transcriber, Transcription};
 use async_trait::async_trait;
 use bbb_audio::AudioChunk;
-use bbb_core::Language;
+use bbb_types::Language;
 use std::path::PathBuf;
 use std::process::Stdio;
 use tokio::process::Command;

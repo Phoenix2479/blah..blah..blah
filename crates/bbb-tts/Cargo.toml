@@ -17,6 +17,3 @@ tracing = { workspace = true }
 
 # Audio playback
 cpal = { workspace = true }
-
-# Internal dependencies
-bbb-core = { workspace = true }

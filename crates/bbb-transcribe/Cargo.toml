@@ -16,8 +16,8 @@ reqwest = { workspace = true }
 tracing = { workspace = true }
 
 # Internal dependencies
+bbb-types = { workspace = true }
 bbb-audio = { workspace = true }
-bbb-core = { workspace = true }
 
 [dev-dependencies]
 tokio-test = { workspace = true }
