@@ -14,6 +14,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 reqwest = { workspace = true }
 tracing = { workspace = true }
+async-trait = { workspace = true }
 
 # Internal dependencies
 bbb-types = { workspace = true }

@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 const KEYRING_SERVICE: &str = "com.blahblahblah.apikeys";
 
 /// API key types
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ApiKeyType {
     OpenAI,
     DeepL,
@@ -74,7 +74,7 @@ impl ApiKeyStore {
             .map_err(|e| Error::Keyring(e.to_string()))?;
 
         entry
-            .delete_credential()
+            .delete_password()
             .map_err(|e| Error::Keyring(e.to_string()))?;
 
         Ok(())
