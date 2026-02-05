@@ -62,16 +62,13 @@ impl DeepLTranslator {
 #[async_trait]
 impl Translator for DeepLTranslator {
     async fn translate(&self, text: &str, from: &Language, to: &Language) -> Result<Translation> {
-        let target_lang = Self::to_deepl_code(to)
-            .ok_or_else(|| Error::UnsupportedLanguagePair {
+        let target_lang =
+            Self::to_deepl_code(to).ok_or_else(|| Error::UnsupportedLanguagePair {
                 from: from.as_code(),
                 to: to.as_code(),
             })?;
 
-        let mut params = vec![
-            ("text", text),
-            ("target_lang", &target_lang),
-        ];
+        let mut params = vec![("text", text), ("target_lang", &target_lang)];
 
         // Add source language if specified (not auto)
         if *from != Language::Auto {
@@ -101,15 +98,23 @@ impl Translator for DeepLTranslator {
                 source_language: from.clone(),
                 target_language: to.clone(),
                 confidence: 1.0,
-                alternatives: result.translations.iter().skip(1).map(|t| t.text.clone()).collect(),
+                alternatives: result
+                    .translations
+                    .iter()
+                    .skip(1)
+                    .map(|t| t.text.clone())
+                    .collect(),
             })
         } else {
-            Err(Error::TranslationFailed("No translation returned".to_string()))
+            Err(Error::TranslationFailed(
+                "No translation returned".to_string(),
+            ))
         }
     }
 
     fn supports(&self, from: &Language, to: &Language) -> bool {
-        Self::to_deepl_code(to).is_some() && (*from == Language::Auto || Self::to_deepl_code(from).is_some())
+        Self::to_deepl_code(to).is_some()
+            && (*from == Language::Auto || Self::to_deepl_code(from).is_some())
     }
 
     async fn is_ready(&self) -> bool {

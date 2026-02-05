@@ -1,6 +1,5 @@
-use crate::{Error, ModelInfo, Result};
+use crate::{ModelInfo, Result};
 use futures::StreamExt;
-use std::path::Path;
 use tokio::fs::File;
 use tokio::io::AsyncWriteExt;
 
@@ -31,10 +30,10 @@ impl ModelDownloader {
         }
 
         tracing::info!("Downloading model {} from {}", model.id, model.url);
-        
+
         let response = self.client.get(&model.url).send().await?;
         let total_size = response.content_length().unwrap_or(0);
-        
+
         let mut file = File::create(&target_path).await?;
         let mut downloaded: u64 = 0;
         let mut stream = response.bytes_stream();
@@ -47,7 +46,7 @@ impl ModelDownloader {
         }
 
         file.flush().await?;
-        
+
         let mut model = model.clone();
         model.local_path = Some(target_path);
         Ok(model)

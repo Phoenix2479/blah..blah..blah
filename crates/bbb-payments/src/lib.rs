@@ -1,6 +1,9 @@
 //! Stripe payment integration for blah..blah..blah
 
-use async_stripe::{Client, CreateCheckoutSession, CreateCheckoutSessionLineItems, CreateCustomer, CreatePrice, CreateProduct, Currency, CustomerId, PriceId, ProductId};
+use async_stripe::{
+    Client, CreateCheckoutSession, CreateCheckoutSessionLineItems, CreateCustomer, CreatePrice,
+    CreateProduct, Currency, CustomerId, PriceId, ProductId,
+};
 use bbb_config::{Subscription, SubscriptionPlan};
 use thiserror::Error;
 
@@ -42,7 +45,7 @@ impl StripeClient {
         let mut params = CreateCustomer::new();
         params.email = Some(email);
         params.name = name.map(|s| s.to_string());
-        
+
         let customer = async_stripe::Customer::create(&self.client, params).await?;
         Ok(customer.id)
     }
@@ -57,8 +60,14 @@ impl StripeClient {
     ) -> Result<CheckoutSession> {
         // Get plan details
         let (price_id, mode) = match plan_id {
-            "pro" => self.get_or_create_price("Pro Plan", 999, Currency::USD).await?,
-            "enterprise" => self.get_or_create_price("Enterprise Plan", 4999, Currency::USD).await?,
+            "pro" => {
+                self.get_or_create_price("Pro Plan", 999, Currency::USD)
+                    .await?
+            }
+            "enterprise" => {
+                self.get_or_create_price("Enterprise Plan", 4999, Currency::USD)
+                    .await?
+            }
             _ => return Err(PaymentError::InvalidPlan(plan_id.to_string())),
         };
 
@@ -70,12 +79,13 @@ impl StripeClient {
             quantity: Some(1),
             ..Default::default()
         }]);
-        params.metadata = Some(std::collections::HashMap::from([
-            ("plan_id".to_string(), plan_id.to_string()),
-        ]));
+        params.metadata = Some(std::collections::HashMap::from([(
+            "plan_id".to_string(),
+            plan_id.to_string(),
+        )]));
 
         let session = async_stripe::CheckoutSession::create(&self.client, params).await?;
-        
+
         Ok(CheckoutSession {
             id: session.id.to_string(),
             url: session.url.unwrap_or_default(),
@@ -100,25 +110,28 @@ impl StripeClient {
 
     /// Cancel a subscription
     pub async fn cancel_subscription(&self, subscription_id: &str) -> Result<()> {
-        let id = subscription_id.parse()
+        let id = subscription_id
+            .parse()
             .map_err(|_| PaymentError::SubscriptionNotFound)?;
-        
+
         async_stripe::Subscription::cancel(
             &self.client,
             &id,
             async_stripe::CancelSubscription::default(),
-        ).await?;
-        
+        )
+        .await?;
+
         Ok(())
     }
 
     /// Get subscription details
     pub async fn get_subscription(&self, subscription_id: &str) -> Result<SubscriptionInfo> {
-        let id = subscription_id.parse()
+        let id = subscription_id
+            .parse()
             .map_err(|_| PaymentError::SubscriptionNotFound)?;
-        
+
         let sub = async_stripe::Subscription::retrieve(&self.client, &id, &[]).await?;
-        
+
         Ok(SubscriptionInfo {
             id: sub.id.to_string(),
             status: format!("{:?}", sub.status),
@@ -136,21 +149,29 @@ impl StripeClient {
     ) -> Result<(PriceId, async_stripe::CheckoutSessionMode)> {
         // In production, you'd store and reuse price IDs
         // For now, create a new product and price
-        let product = async_stripe::Product::create(&self.client, CreateProduct {
-            name: Some(product_name.to_string()),
-            ..Default::default()
-        }).await?;
-
-        let price = async_stripe::Price::create(&self.client, CreatePrice {
-            product: Some(async_stripe::PriceProduct::Product(product.id)),
-            unit_amount: Some(amount_cents),
-            currency,
-            recurring: Some(async_stripe::CreatePriceRecurring {
-                interval: Some(async_stripe::CreatePriceRecurringInterval::Month),
+        let product = async_stripe::Product::create(
+            &self.client,
+            CreateProduct {
+                name: Some(product_name.to_string()),
                 ..Default::default()
-            }),
-            ..Default::default()
-        }).await?;
+            },
+        )
+        .await?;
+
+        let price = async_stripe::Price::create(
+            &self.client,
+            CreatePrice {
+                product: Some(async_stripe::PriceProduct::Product(product.id)),
+                unit_amount: Some(amount_cents),
+                currency,
+                recurring: Some(async_stripe::CreatePriceRecurring {
+                    interval: Some(async_stripe::CreatePriceRecurringInterval::Month),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        )
+        .await?;
 
         Ok((price.id, async_stripe::CheckoutSessionMode::Subscription))
     }
@@ -192,7 +213,9 @@ impl PaymentManager {
         success_url: &str,
         cancel_url: &str,
     ) -> Result<CheckoutSession> {
-        self.stripe.create_checkout_session(email, plan_id, success_url, cancel_url).await
+        self.stripe
+            .create_checkout_session(email, plan_id, success_url, cancel_url)
+            .await
     }
 
     /// Handle successful checkout
@@ -204,6 +227,8 @@ impl PaymentManager {
 
     /// Open customer portal
     pub async fn open_portal(&self, customer_id: &str, return_url: &str) -> Result<String> {
-        self.stripe.create_portal_session(customer_id, return_url).await
+        self.stripe
+            .create_portal_session(customer_id, return_url)
+            .await
     }
 }

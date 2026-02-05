@@ -9,7 +9,7 @@ pub mod api_keys;
 pub mod subscription;
 
 pub use api_keys::{ApiKeyInfo, ApiKeyStore, ApiKeyType};
-pub use subscription::{Subscription, SubscriptionManager, get_subscription_plans};
+pub use subscription::{get_subscription_plans, Subscription, SubscriptionManager};
 
 #[derive(Error, Debug)]
 pub enum Error {
@@ -162,20 +162,15 @@ impl Default for TranscriptionSettings {
     }
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum WhisperModel {
     Tiny,
+    #[default]
     Base,
     Small,
     Medium,
     Large,
-}
-
-impl Default for WhisperModel {
-    fn default() -> Self {
-        WhisperModel::Base
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

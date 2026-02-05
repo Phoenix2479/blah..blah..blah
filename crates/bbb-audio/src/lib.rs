@@ -79,18 +79,19 @@ impl AudioChunk {
             return Ok(self.clone());
         }
 
-        use rubato::{InterpolationParameters, InterpolationType, Resampler, SincFixedIn};
+        use rubato::{Resampler, SincFixedIn, SincInterpolationParameters, SincInterpolationType};
 
-        let params = InterpolationParameters {
+        let params = SincInterpolationParameters {
             sinc_len: 256,
             f_cutoff: 0.95,
-            interpolation: InterpolationType::Linear,
+            interpolation: SincInterpolationType::Linear,
             oversampling_factor: 128,
             window: rubato::WindowFunction::BlackmanHarris2,
         };
 
         let mut resampler = SincFixedIn::<f64>::new(
             target_rate as f64 / self.sample_rate as f64,
+            2.0,
             params,
             self.samples.len(),
             1,
@@ -142,8 +143,8 @@ impl AudioChunk {
 }
 
 /// Audio source trait for different capture methods
-#[async_trait]
-pub trait AudioSource: Send + Sync {
+#[async_trait(?Send)]
+pub trait AudioSource {
     /// Initialize the audio source
     async fn initialize(&self) -> Result<()>;
 

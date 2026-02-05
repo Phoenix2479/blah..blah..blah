@@ -35,14 +35,21 @@ impl ModelManager {
 
         let downloader = ModelDownloader::new(self.models_dir.clone());
         let model = downloader.download(&model, progress).await?;
-        
-        self.cache.write().await.insert(model_id.to_string(), model.clone());
+
+        self.cache
+            .write()
+            .await
+            .insert(model_id.to_string(), model.clone());
         Ok(model)
     }
 
     pub fn get_model_path(&self, model_id: &str) -> Option<PathBuf> {
         let path = self.models_dir.join(format!("{}.bin", model_id));
-        if path.exists() { Some(path) } else { None }
+        if path.exists() {
+            Some(path)
+        } else {
+            None
+        }
     }
 
     pub async fn is_available(&self, model_id: &str) -> bool {

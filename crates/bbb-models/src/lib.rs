@@ -60,7 +60,8 @@ impl ModelRegistry {
                 name: "Whisper Tiny".to_string(),
                 description: "Fastest, lowest accuracy (75MB)".to_string(),
                 model_type: ModelType::Whisper,
-                url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin".to_string(),
+                url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin"
+                    .to_string(),
                 checksum: "abc123".to_string(),
                 size_bytes: 77_000_000,
                 version: "1.0".to_string(),
@@ -72,7 +73,8 @@ impl ModelRegistry {
                 name: "Whisper Base".to_string(),
                 description: "Good balance of speed and accuracy (148MB)".to_string(),
                 model_type: ModelType::Whisper,
-                url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin".to_string(),
+                url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin"
+                    .to_string(),
                 checksum: "def456".to_string(),
                 size_bytes: 148_000_000,
                 version: "1.0".to_string(),

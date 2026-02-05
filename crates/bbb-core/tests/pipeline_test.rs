@@ -1,6 +1,6 @@
 //! Integration tests for the translation pipeline
 
-use bbb_core::{BufferMode, Language, OutputMode, SubscriptionTier, Feature};
+use bbb_core::{BufferMode, Feature, Language, OutputMode, SubscriptionTier};
 
 #[test]
 fn test_buffer_modes() {

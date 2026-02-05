@@ -1,12 +1,12 @@
 //! Local NLLB translation
 
-use crate::{Error, Result, Translation, Translator};
+use crate::{Result, Translation, Translator};
 use async_trait::async_trait;
 use bbb_types::Language;
 use std::path::PathBuf;
 
 /// NLLB (No Language Left Behind) local translator
-/// 
+///
 /// This is a placeholder implementation. In production, you would use:
 /// - candle (Rust ML framework) with NLLB models
 /// - ORT (ONNX Runtime) bindings
@@ -40,10 +40,24 @@ impl NllbTranslator {
     fn default_supported_pairs() -> Vec<(Language, Language)> {
         // NLLB supports 200 languages - this is a subset
         let languages = vec![
-            Language::En, Language::Es, Language::Fr, Language::De, Language::It,
-            Language::Pt, Language::Ru, Language::Zh, Language::Ja, Language::Ko,
-            Language::Ar, Language::Hi, Language::Nl, Language::Pl, Language::Tr,
-            Language::Vi, Language::Th, Language::Id,
+            Language::En,
+            Language::Es,
+            Language::Fr,
+            Language::De,
+            Language::It,
+            Language::Pt,
+            Language::Ru,
+            Language::Zh,
+            Language::Ja,
+            Language::Ko,
+            Language::Ar,
+            Language::Hi,
+            Language::Nl,
+            Language::Pl,
+            Language::Tr,
+            Language::Vi,
+            Language::Th,
+            Language::Id,
         ];
 
         let mut pairs = Vec::new();
@@ -80,11 +94,7 @@ impl Translator for NllbTranslator {
         // 4. Return translation
 
         // For now, return a mock translation
-        let translated = format!("[{} -> {}] {}", 
-            from.as_code(), 
-            to.as_code(), 
-            text
-        );
+        let translated = format!("[{} -> {}] {}", from.as_code(), to.as_code(), text);
 
         Ok(Translation::new(translated, from.clone(), to.clone()))
     }
@@ -121,7 +131,13 @@ impl StubTranslator {
 #[async_trait]
 impl Translator for StubTranslator {
     async fn translate(&self, text: &str, from: &Language, to: &Language) -> Result<Translation> {
-        let translated = format!("{} [{}->{}] {}", self.prefix, from.as_code(), to.as_code(), text);
+        let translated = format!(
+            "{} [{}->{}] {}",
+            self.prefix,
+            from.as_code(),
+            to.as_code(),
+            text
+        );
         Ok(Translation::new(translated, from.clone(), to.clone()))
     }
 

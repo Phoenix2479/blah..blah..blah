@@ -147,12 +147,15 @@ pub fn audio_to_wav(audio: &AudioChunk) -> Result<Vec<u8>> {
             .map_err(|e| Error::InvalidAudio(e.to_string()))?;
 
         for &sample in &audio.samples {
-            let sample_i16 = (sample * i16::MAX as f32).clamp(i16::MIN as f32, i16::MAX as f32) as i16;
-            writer.write_sample(sample_i16)
+            let sample_i16 =
+                (sample * i16::MAX as f32).clamp(i16::MIN as f32, i16::MAX as f32) as i16;
+            writer
+                .write_sample(sample_i16)
                 .map_err(|e| Error::InvalidAudio(e.to_string()))?;
         }
 
-        writer.finalize()
+        writer
+            .finalize()
             .map_err(|e| Error::InvalidAudio(e.to_string()))?;
     }
 

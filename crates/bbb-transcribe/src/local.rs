@@ -107,7 +107,7 @@ impl WhisperTranscriber {
 
         let url = model.download_url();
         let response = reqwest::get(&url).await?;
-        
+
         if !response.status().is_success() {
             return Err(Error::ModelNotFound(format!(
                 "Failed to download model: HTTP {}",
@@ -127,7 +127,7 @@ impl Transcriber for WhisperTranscriber {
     async fn transcribe(&self, audio: &AudioChunk) -> Result<Transcription> {
         if !self.model_exists() {
             return Err(Error::ModelNotFound(
-                self.model_path.to_string_lossy().to_string()
+                self.model_path.to_string_lossy().to_string(),
             ));
         }
 
@@ -138,8 +138,10 @@ impl Transcriber for WhisperTranscriber {
 
         // Build command
         let mut cmd = Command::new(&self.whisper_cli_path);
-        cmd.arg("-m").arg(&self.model_path)
-            .arg("-f").arg(temp_wav.path())
+        cmd.arg("-m")
+            .arg(&self.model_path)
+            .arg("-f")
+            .arg(temp_wav.path())
             .arg("--output-json")
             .arg("--no-timestamps")
             .stdout(Stdio::piped())
@@ -153,9 +155,10 @@ impl Transcriber for WhisperTranscriber {
         }
 
         // Run whisper-cli
-        let output = cmd.output().await.map_err(|e| {
-            Error::TranscriptionFailed(format!("Failed to run whisper-cli: {}", e))
-        })?;
+        let output = cmd
+            .output()
+            .await
+            .map_err(|e| Error::TranscriptionFailed(format!("Failed to run whisper-cli: {}", e)))?;
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
@@ -167,7 +170,7 @@ impl Transcriber for WhisperTranscriber {
 
         // Parse output
         let stdout = String::from_utf8_lossy(&output.stdout);
-        
+
         // Extract text from whisper output
         // This is a simplified parser - in production, use the JSON output
         let text = stdout

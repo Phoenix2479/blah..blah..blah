@@ -143,13 +143,23 @@ pub fn play_audio(audio: &SynthesizedAudio) -> Result<()> {
     let samples = Arc::new(samples);
 
     let stream = match config.sample_format() {
-        cpal::SampleFormat::F32 => build_output_stream::<f32>(&device, &config, samples, sample_index),
-        cpal::SampleFormat::I16 => build_output_stream::<i16>(&device, &config, samples, sample_index),
-        cpal::SampleFormat::U16 => build_output_stream::<u16>(&device, &config, samples, sample_index),
-        _ => Err(Error::PlaybackError("Unsupported sample format".to_string())),
+        cpal::SampleFormat::F32 => {
+            build_output_stream::<f32>(&device, &config, samples, sample_index)
+        }
+        cpal::SampleFormat::I16 => {
+            build_output_stream::<i16>(&device, &config, samples, sample_index)
+        }
+        cpal::SampleFormat::U16 => {
+            build_output_stream::<u16>(&device, &config, samples, sample_index)
+        }
+        _ => Err(Error::PlaybackError(
+            "Unsupported sample format".to_string(),
+        )),
     }?;
 
-    stream.play().map_err(|e| Error::PlaybackError(e.to_string()))?;
+    stream
+        .play()
+        .map_err(|e| Error::PlaybackError(e.to_string()))?;
 
     // Block until playback completes
     std::thread::sleep(std::time::Duration::from_millis(audio.duration_ms));
@@ -183,8 +193,7 @@ where
                         .map(|&s| T::from(s))
                         .unwrap_or_else(|| T::from(0.0f32));
                 }
-                sample_index
-                    .fetch_add(data.len(), std::sync::atomic::Ordering::Relaxed);
+                sample_index.fetch_add(data.len(), std::sync::atomic::Ordering::Relaxed);
             },
             |err| eprintln!("Stream error: {}", err),
             None,

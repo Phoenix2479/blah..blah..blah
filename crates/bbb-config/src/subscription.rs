@@ -184,8 +184,8 @@ pub fn get_subscription_plans() -> Vec<SubscriptionPlan> {
         SubscriptionPlan {
             id: "pro".to_string(),
             name: "Pro".to_string(),
-            price_monthly: 999,  // $9.99
-            price_yearly: 9990,  // $99.90 (2 months free)
+            price_monthly: 999, // $9.99
+            price_yearly: 9990, // $99.90 (2 months free)
             features: vec![
                 PlanFeature {
                     name: "Everything in Free".to_string(),

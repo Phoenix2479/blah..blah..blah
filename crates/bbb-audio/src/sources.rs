@@ -2,16 +2,16 @@
 
 use crate::{AudioChunk, AudioDevice, AudioSource, Error, Result};
 use async_trait::async_trait;
+use std::cell::RefCell;
 use std::path::PathBuf;
-use std::sync::Arc;
-use tokio::sync::{mpsc, Mutex};
+use tokio::sync::mpsc;
 use tokio::time::{interval, Duration};
 
 /// System audio capture (loopback)
 pub struct SystemAudioSource {
-    device_id: Arc<Mutex<Option<String>>>,
-    capture: Arc<Mutex<super::capture::AudioCapture>>,
-    receiver: Arc<Mutex<Option<mpsc::Receiver<AudioChunk>>>>,
+    device_id: RefCell<Option<String>>,
+    capture: RefCell<super::capture::AudioCapture>,
+    receiver: RefCell<Option<mpsc::Receiver<AudioChunk>>>,
 }
 
 impl SystemAudioSource {
@@ -19,11 +19,9 @@ impl SystemAudioSource {
     pub fn new() -> Self {
         use super::StreamConfig;
         Self {
-            device_id: Arc::new(Mutex::new(None)),
-            capture: Arc::new(Mutex::new(super::capture::AudioCapture::new(
-                StreamConfig::default(),
-            ))),
-            receiver: Arc::new(Mutex::new(None)),
+            device_id: RefCell::new(None),
+            capture: RefCell::new(super::capture::AudioCapture::new(StreamConfig::default())),
+            receiver: RefCell::new(None),
         }
     }
 }
@@ -34,7 +32,7 @@ impl Default for SystemAudioSource {
     }
 }
 
-#[async_trait]
+#[async_trait(?Send)]
 impl AudioSource for SystemAudioSource {
     async fn initialize(&self) -> Result<()> {
         // Platform-specific initialization would go here
@@ -43,27 +41,35 @@ impl AudioSource for SystemAudioSource {
     }
 
     async fn capture(&self) -> Result<AudioChunk> {
-        let mut receiver = self.receiver.lock().await;
-        
-        if receiver.is_none() {
-            let device_id = self.device_id.lock().await.clone();
-            let mut capture = self.capture.lock().await;
-            let rx = capture.start_input_capture(device_id.as_deref())?;
-            *receiver = Some(rx);
+        // Initialize receiver if needed (without holding borrow across await)
+        {
+            let mut receiver = self.receiver.borrow_mut();
+            if receiver.is_none() {
+                let device_id = self.device_id.borrow().clone();
+                let mut capture = self.capture.borrow_mut();
+                let rx = capture.start_input_capture(device_id.as_deref())?;
+                *receiver = Some(rx);
+            }
         }
 
-        receiver
-            .as_mut()
-            .unwrap()
-            .recv()
-            .await
-            .ok_or_else(|| Error::CaptureError("Channel closed".to_string()))
+        // Take the receiver temporarily to avoid holding RefCell across await
+        let mut receiver = self.receiver.borrow_mut().take();
+        let result = if let Some(ref mut rx) = receiver {
+            rx.recv()
+                .await
+                .ok_or_else(|| Error::CaptureError("Channel closed".to_string()))
+        } else {
+            Err(Error::CaptureError("No receiver available".to_string()))
+        };
+
+        // Put it back
+        *self.receiver.borrow_mut() = receiver;
+        result
     }
 
     async fn stop(&self) -> Result<()> {
-        let mut capture = self.capture.lock().await;
-        capture.stop()?;
-        *self.receiver.lock().await = None;
+        self.capture.borrow_mut().stop()?;
+        *self.receiver.borrow_mut() = None;
         Ok(())
     }
 
@@ -76,16 +82,16 @@ impl AudioSource for SystemAudioSource {
     }
 
     async fn select_device(&self, device_id: &str) -> Result<()> {
-        *self.device_id.lock().await = Some(device_id.to_string());
+        *self.device_id.borrow_mut() = Some(device_id.to_string());
         Ok(())
     }
 }
 
 /// Microphone audio source
 pub struct MicrophoneSource {
-    device_id: Arc<Mutex<Option<String>>>,
-    capture: Arc<Mutex<super::capture::AudioCapture>>,
-    receiver: Arc<Mutex<Option<mpsc::Receiver<AudioChunk>>>>,
+    device_id: RefCell<Option<String>>,
+    capture: RefCell<super::capture::AudioCapture>,
+    receiver: RefCell<Option<mpsc::Receiver<AudioChunk>>>,
 }
 
 impl MicrophoneSource {
@@ -93,11 +99,9 @@ impl MicrophoneSource {
     pub fn new() -> Self {
         use super::StreamConfig;
         Self {
-            device_id: Arc::new(Mutex::new(None)),
-            capture: Arc::new(Mutex::new(super::capture::AudioCapture::new(
-                StreamConfig::default(),
-            ))),
-            receiver: Arc::new(Mutex::new(None)),
+            device_id: RefCell::new(None),
+            capture: RefCell::new(super::capture::AudioCapture::new(StreamConfig::default())),
+            receiver: RefCell::new(None),
         }
     }
 }
@@ -108,34 +112,42 @@ impl Default for MicrophoneSource {
     }
 }
 
-#[async_trait]
+#[async_trait(?Send)]
 impl AudioSource for MicrophoneSource {
     async fn initialize(&self) -> Result<()> {
         Ok(())
     }
 
     async fn capture(&self) -> Result<AudioChunk> {
-        let mut receiver = self.receiver.lock().await;
-        
-        if receiver.is_none() {
-            let device_id = self.device_id.lock().await.clone();
-            let mut capture = self.capture.lock().await;
-            let rx = capture.start_input_capture(device_id.as_deref())?;
-            *receiver = Some(rx);
+        // Initialize receiver if needed (without holding borrow across await)
+        {
+            let mut receiver = self.receiver.borrow_mut();
+            if receiver.is_none() {
+                let device_id = self.device_id.borrow().clone();
+                let mut capture = self.capture.borrow_mut();
+                let rx = capture.start_input_capture(device_id.as_deref())?;
+                *receiver = Some(rx);
+            }
         }
 
-        receiver
-            .as_mut()
-            .unwrap()
-            .recv()
-            .await
-            .ok_or_else(|| Error::CaptureError("Channel closed".to_string()))
+        // Take the receiver temporarily to avoid holding RefCell across await
+        let mut receiver = self.receiver.borrow_mut().take();
+        let result = if let Some(ref mut rx) = receiver {
+            rx.recv()
+                .await
+                .ok_or_else(|| Error::CaptureError("Channel closed".to_string()))
+        } else {
+            Err(Error::CaptureError("No receiver available".to_string()))
+        };
+
+        // Put it back
+        *self.receiver.borrow_mut() = receiver;
+        result
     }
 
     async fn stop(&self) -> Result<()> {
-        let mut capture = self.capture.lock().await;
-        capture.stop()?;
-        *self.receiver.lock().await = None;
+        self.capture.borrow_mut().stop()?;
+        *self.receiver.borrow_mut() = None;
         Ok(())
     }
 
@@ -144,7 +156,7 @@ impl AudioSource for MicrophoneSource {
     }
 
     async fn select_device(&self, device_id: &str) -> Result<()> {
-        *self.device_id.lock().await = Some(device_id.to_string());
+        *self.device_id.borrow_mut() = Some(device_id.to_string());
         Ok(())
     }
 }
@@ -152,8 +164,8 @@ impl AudioSource for MicrophoneSource {
 /// File-based audio source (for testing)
 pub struct FileSource {
     path: PathBuf,
-    chunks: Arc<Mutex<Vec<AudioChunk>>>,
-    position: Arc<Mutex<usize>>,
+    chunks: RefCell<Vec<AudioChunk>>,
+    position: RefCell<usize>,
 }
 
 impl FileSource {
@@ -161,8 +173,8 @@ impl FileSource {
     pub fn new(path: PathBuf) -> Self {
         Self {
             path,
-            chunks: Arc::new(Mutex::new(Vec::new())),
-            position: Arc::new(Mutex::new(0)),
+            chunks: RefCell::new(Vec::new()),
+            position: RefCell::new(0),
         }
     }
 
@@ -174,7 +186,8 @@ impl FileSource {
 
         let file = File::open(&self.path)?;
         let reader = BufReader::new(file);
-        let mut wav_reader = WavReader::new(reader).map_err(|e| Error::Io(e.into()))?;
+        let mut wav_reader =
+            WavReader::new(reader).map_err(|e| Error::CaptureError(e.to_string()))?;
 
         let spec = wav_reader.spec();
         let sample_rate = spec.sample_rate;
@@ -182,10 +195,9 @@ impl FileSource {
 
         // Read samples based on format
         let samples: Vec<f32> = match spec.sample_format {
-            hound::SampleFormat::Float => wav_reader
-                .samples::<f32>()
-                .filter_map(|s| s.ok())
-                .collect(),
+            hound::SampleFormat::Float => {
+                wav_reader.samples::<f32>().filter_map(|s| s.ok()).collect()
+            }
             hound::SampleFormat::Int => wav_reader
                 .samples::<i16>()
                 .filter_map(|s| s.ok())
@@ -205,31 +217,34 @@ impl FileSource {
             ));
         }
 
-        *self.chunks.lock().await = chunks;
+        *self.chunks.borrow_mut() = chunks;
         Ok(())
     }
 }
 
-#[async_trait]
+#[async_trait(?Send)]
 impl AudioSource for FileSource {
     async fn initialize(&self) -> Result<()> {
         self.load().await
     }
 
     async fn capture(&self) -> Result<AudioChunk> {
-        let mut position = self.position.lock().await;
-        let chunks = self.chunks.lock().await;
+        let mut position = self.position.borrow_mut();
+        let chunks = self.chunks.borrow();
 
         if *position >= chunks.len() {
             // Loop back to beginning
             *position = 0;
         }
 
-        let chunk = chunks.get(*position).cloned().ok_or_else(|| {
-            Error::CaptureError("No audio chunks available".to_string())
-        })?;
+        let chunk = chunks
+            .get(*position)
+            .cloned()
+            .ok_or_else(|| Error::CaptureError("No audio chunks available".to_string()))?;
 
         *position += 1;
+        drop(chunks);
+        drop(position);
 
         // Simulate real-time capture delay
         tokio::time::sleep(Duration::from_millis(chunk.duration_ms)).await;
@@ -238,14 +253,19 @@ impl AudioSource for FileSource {
     }
 
     async fn stop(&self) -> Result<()> {
-        *self.position.lock().await = 0;
+        *self.position.borrow_mut() = 0;
         Ok(())
     }
 
     async fn list_devices(&self) -> Result<Vec<AudioDevice>> {
         Ok(vec![AudioDevice {
             id: self.path.to_string_lossy().to_string(),
-            name: self.path.file_stem().unwrap_or_default().to_string_lossy().to_string(),
+            name: self
+                .path
+                .file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string(),
             description: Some(format!("File: {}", self.path.display())),
             is_input: true,
             is_output: false,
@@ -261,22 +281,22 @@ impl AudioSource for FileSource {
 
 /// Browser tab audio source (for extension)
 pub struct BrowserTabSource {
-    tab_id: Arc<Mutex<Option<String>>>,
-    chunks: Arc<Mutex<Vec<AudioChunk>>>,
+    tab_id: RefCell<Option<String>>,
+    chunks: RefCell<Vec<AudioChunk>>,
 }
 
 impl BrowserTabSource {
     /// Create a new browser tab source
     pub fn new() -> Self {
         Self {
-            tab_id: Arc::new(Mutex::new(None)),
-            chunks: Arc::new(Mutex::new(Vec::new())),
+            tab_id: RefCell::new(None),
+            chunks: RefCell::new(Vec::new()),
         }
     }
 
     /// Push audio chunk from browser extension
-    pub async fn push_chunk(&self, chunk: AudioChunk) {
-        self.chunks.lock().await.push(chunk);
+    pub fn push_chunk(&self, chunk: AudioChunk) {
+        self.chunks.borrow_mut().push(chunk);
     }
 }
 
@@ -286,7 +306,7 @@ impl Default for BrowserTabSource {
     }
 }
 
-#[async_trait]
+#[async_trait(?Send)]
 impl AudioSource for BrowserTabSource {
     async fn initialize(&self) -> Result<()> {
         // Browser tab audio is pushed from the extension
@@ -295,20 +315,29 @@ impl AudioSource for BrowserTabSource {
 
     async fn capture(&self) -> Result<AudioChunk> {
         // Wait for chunks to be pushed from browser extension
-        let mut interval = interval(Duration::from_millis(10));
-        
+        let mut poll_interval = interval(Duration::from_millis(10));
+
         loop {
-            interval.tick().await;
-            
-            let mut chunks = self.chunks.lock().await;
-            if !chunks.is_empty() {
-                return Ok(chunks.remove(0));
+            poll_interval.tick().await;
+
+            // Check and take chunk without holding borrow across await
+            let chunk = {
+                let mut chunks = self.chunks.borrow_mut();
+                if !chunks.is_empty() {
+                    Some(chunks.remove(0))
+                } else {
+                    None
+                }
+            };
+
+            if let Some(c) = chunk {
+                return Ok(c);
             }
         }
     }
 
     async fn stop(&self) -> Result<()> {
-        self.chunks.lock().await.clear();
+        self.chunks.borrow_mut().clear();
         Ok(())
     }
 
@@ -318,7 +347,7 @@ impl AudioSource for BrowserTabSource {
     }
 
     async fn select_device(&self, device_id: &str) -> Result<()> {
-        *self.tab_id.lock().await = Some(device_id.to_string());
+        *self.tab_id.borrow_mut() = Some(device_id.to_string());
         Ok(())
     }
 }

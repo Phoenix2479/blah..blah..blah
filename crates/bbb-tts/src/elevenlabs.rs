@@ -1,6 +1,6 @@
 //! ElevenLabs TTS
 
-use crate::{Error, Result, SynthesizedAudio, TextToSpeech, TtsVoice, Gender};
+use crate::{Error, Gender, Result, SynthesizedAudio, TextToSpeech, TtsVoice};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 

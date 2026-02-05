@@ -130,16 +130,13 @@ impl ApiKeyInfo {
     fn for_type(key_type: ApiKeyType) -> Self {
         let is_set = ApiKeyStore::exists(&key_type);
         let key_preview = if is_set {
-            ApiKeyStore::get(&key_type)
-                .ok()
-                .flatten()
-                .map(|k| {
-                    if k.len() > 4 {
-                        format!("...{}", &k[k.len() - 4..])
-                    } else {
-                        "****".to_string()
-                    }
-                })
+            ApiKeyStore::get(&key_type).ok().flatten().map(|k| {
+                if k.len() > 4 {
+                    format!("...{}", &k[k.len() - 4..])
+                } else {
+                    "****".to_string()
+                }
+            })
         } else {
             None
         };

@@ -19,7 +19,11 @@ impl WebhookHandler {
     }
 
     /// Handle incoming webhook
-    pub async fn handle_webhook(&self, payload: &[u8], signature: &str) -> Result<WebhookResult, WebhookError> {
+    pub async fn handle_webhook(
+        &self,
+        payload: &[u8],
+        signature: &str,
+    ) -> Result<WebhookResult, WebhookError> {
         // Verify webhook signature
         let event = Webhook::construct_event(payload, signature, &self.webhook_secret)
             .map_err(|e| WebhookError::InvalidSignature(e.to_string()))?;
@@ -27,15 +31,9 @@ impl WebhookHandler {
         info!("Received webhook: {:?}", event.type_);
 
         match event.type_ {
-            EventType::CheckoutSessionCompleted => {
-                self.handle_checkout_completed(&event).await
-            }
-            EventType::InvoicePaymentSucceeded => {
-                self.handle_payment_succeeded(&event).await
-            }
-            EventType::InvoicePaymentFailed => {
-                self.handle_payment_failed(&event).await
-            }
+            EventType::CheckoutSessionCompleted => self.handle_checkout_completed(&event).await,
+            EventType::InvoicePaymentSucceeded => self.handle_payment_succeeded(&event).await,
+            EventType::InvoicePaymentFailed => self.handle_payment_failed(&event).await,
             EventType::CustomerSubscriptionDeleted => {
                 self.handle_subscription_cancelled(&event).await
             }
@@ -47,25 +45,35 @@ impl WebhookHandler {
     }
 
     /// Handle checkout.session.completed
-    async fn handle_checkout_completed(&self, event: &async_stripe::Event) -> Result<WebhookResult, WebhookError> {
+    async fn handle_checkout_completed(
+        &self,
+        event: &async_stripe::Event,
+    ) -> Result<WebhookResult, WebhookError> {
         use async_stripe::CheckoutSession;
-        
-        let session: CheckoutSession = event.data.deserialize()
+
+        let session: CheckoutSession = event
+            .data
+            .deserialize()
             .map_err(|e| WebhookError::DeserializeError(e.to_string()))?;
 
         info!("Checkout completed: {}", session.id);
 
         // Extract metadata
-        let plan_id = session.metadata.as_ref()
+        let plan_id = session
+            .metadata
+            .as_ref()
             .and_then(|m| m.get("plan_id"))
             .cloned()
             .unwrap_or_default();
 
-        let customer_id = session.customer.as_ref()
+        let customer_id = session
+            .customer
+            .as_ref()
             .map(|c| c.id().to_string())
             .unwrap_or_default();
 
-        let subscription_id = session.subscription
+        let subscription_id = session
+            .subscription
             .map(|s| s.id().to_string())
             .unwrap_or_default();
 
@@ -84,22 +92,33 @@ impl WebhookHandler {
     }
 
     /// Handle invoice.payment_succeeded
-    async fn handle_payment_succeeded(&self, event: &async_stripe::Event) -> Result<WebhookResult, WebhookError> {
+    async fn handle_payment_succeeded(
+        &self,
+        event: &async_stripe::Event,
+    ) -> Result<WebhookResult, WebhookError> {
         info!("Payment succeeded event");
         Ok(WebhookResult::PaymentSucceeded)
     }
 
     /// Handle invoice.payment_failed
-    async fn handle_payment_failed(&self, event: &async_stripe::Event) -> Result<WebhookResult, WebhookError> {
+    async fn handle_payment_failed(
+        &self,
+        event: &async_stripe::Event,
+    ) -> Result<WebhookResult, WebhookError> {
         warn!("Payment failed event");
         Ok(WebhookResult::PaymentFailed)
     }
 
     /// Handle customer.subscription.deleted
-    async fn handle_subscription_cancelled(&self, event: &async_stripe::Event) -> Result<WebhookResult, WebhookError> {
+    async fn handle_subscription_cancelled(
+        &self,
+        event: &async_stripe::Event,
+    ) -> Result<WebhookResult, WebhookError> {
         use async_stripe::Subscription;
-        
-        let subscription: Subscription = event.data.deserialize()
+
+        let subscription: Subscription = event
+            .data
+            .deserialize()
             .map_err(|e| WebhookError::DeserializeError(e.to_string()))?;
 
         info!("Subscription cancelled: {}", subscription.id);
@@ -124,9 +143,7 @@ pub enum WebhookResult {
     /// Payment failed
     PaymentFailed,
     /// Subscription was cancelled
-    SubscriptionCancelled {
-        subscription_id: String,
-    },
+    SubscriptionCancelled { subscription_id: String },
     /// Event was ignored
     Ignored,
 }

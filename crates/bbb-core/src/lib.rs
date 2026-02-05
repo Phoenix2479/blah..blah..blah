@@ -16,8 +16,8 @@ pub use types::*;
 /// Re-export commonly used types
 pub mod prelude {
     pub use crate::{
-        BufferMode, Error, Language, OutputMode, Pipeline, PipelineConfig, Result, SubscriptionTier,
-        Translation,
+        BufferMode, Error, Language, OutputMode, Pipeline, PipelineConfig, Result,
+        SubscriptionTier, Translation,
     };
     pub use bbb_audio::{AudioChunk, AudioSource};
     pub use bbb_transcribe::{Transcriber, Transcription};

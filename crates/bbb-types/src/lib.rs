@@ -20,10 +20,11 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 /// Supported languages for translation
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
     /// Auto-detect source language
+    #[default]
     Auto,
     /// English
     En,
@@ -120,17 +121,12 @@ impl Language {
     }
 }
 
-impl Default for Language {
-    fn default() -> Self {
-        Language::Auto
-    }
-}
-
 /// Output mode for translations
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OutputMode {
     /// Display as subtitles only
+    #[default]
     Subtitles,
     /// Output as synthesized voice only
     Voice,
@@ -138,19 +134,14 @@ pub enum OutputMode {
     Both,
 }
 
-impl Default for OutputMode {
-    fn default() -> Self {
-        OutputMode::Subtitles
-    }
-}
-
 /// Buffer mode for latency/accuracy tradeoff
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BufferMode {
     /// Low latency (100ms), less accurate
     Realtime,
     /// Balanced latency (1500ms) and accuracy
+    #[default]
     Balanced,
     /// High latency (4000ms), most accurate
     Accurate,
@@ -164,12 +155,6 @@ impl BufferMode {
             BufferMode::Balanced => 1500,
             BufferMode::Accurate => 4000,
         }
-    }
-}
-
-impl Default for BufferMode {
-    fn default() -> Self {
-        BufferMode::Balanced
     }
 }
 
@@ -219,10 +204,11 @@ impl Translation {
 }
 
 /// Subscription tier for feature access
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SubscriptionTier {
     /// Free tier with local models only
+    #[default]
     Free,
     /// Pro tier with cloud API access
     Pro,
@@ -244,12 +230,6 @@ impl SubscriptionTier {
             (SubscriptionTier::Free | SubscriptionTier::Pro, Feature::TeamCollaboration) => false,
             (_, Feature::TeamCollaboration) => true,
         }
-    }
-}
-
-impl Default for SubscriptionTier {
-    fn default() -> Self {
-        SubscriptionTier::Free
     }
 }
 

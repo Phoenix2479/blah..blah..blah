@@ -1,12 +1,12 @@
 //! Audio capture implementation using cpal
 
-use crate::{AudioChunk, AudioDevice, AudioFormat, Error, Result, StreamConfig};
+use crate::{AudioChunk, AudioDevice, Error, Result, StreamConfig};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 
 /// Audio capture manager
 pub struct AudioCapture {
+    #[allow(dead_code)]
     config: StreamConfig,
     device: Option<cpal::Device>,
     stream: Option<cpal::Stream>,
@@ -73,9 +73,12 @@ impl AudioCapture {
     }
 
     /// Start capturing from input device
-    pub fn start_input_capture(&mut self, device_id: Option<&str>) -> Result<mpsc::Receiver<AudioChunk>> {
+    pub fn start_input_capture(
+        &mut self,
+        device_id: Option<&str>,
+    ) -> Result<mpsc::Receiver<AudioChunk>> {
         let host = cpal::default_host();
-        
+
         let device = match device_id {
             Some(id) => {
                 // Find device by name (simplified - in production, use proper ID matching)
@@ -91,29 +94,39 @@ impl AudioCapture {
     }
 
     /// Start capturing audio
-    fn start_capture(&mut self, device: cpal::Device, is_input: bool) -> Result<mpsc::Receiver<AudioChunk>> {
+    fn start_capture(
+        &mut self,
+        device: cpal::Device,
+        is_input: bool,
+    ) -> Result<mpsc::Receiver<AudioChunk>> {
         let config = if is_input {
             device.default_input_config()
         } else {
             device.default_output_config()
-        }.map_err(|e| Error::InitializationFailed(e.to_string()))?;
+        }
+        .map_err(|e| Error::InitializationFailed(e.to_string()))?;
 
-        let sample_rate = config.sample_rate().0;
-        let channels = config.channels();
+        let _sample_rate = config.sample_rate().0;
+        let _channels = config.channels();
 
         let (tx, rx) = mpsc::channel(100);
         let sender = tx.clone();
 
-        let err_fn = |err| eprintln!("Stream error: {}", err);
+        let _err_fn = |err: cpal::StreamError| eprintln!("Stream error: {}", err);
 
         let stream = match config.sample_format() {
             cpal::SampleFormat::F32 => self.build_stream::<f32>(&device, &config, sender),
             cpal::SampleFormat::I16 => self.build_stream::<i16>(&device, &config, sender),
             cpal::SampleFormat::U16 => self.build_stream::<u16>(&device, &config, sender),
-            _ => Err(Error::UnsupportedFormat(format!("{:?}", config.sample_format()))),
+            _ => Err(Error::UnsupportedFormat(format!(
+                "{:?}",
+                config.sample_format()
+            ))),
         }?;
 
-        stream.play().map_err(|e| Error::CaptureError(e.to_string()))?;
+        stream
+            .play()
+            .map_err(|e| Error::CaptureError(e.to_string()))?;
 
         self.device = Some(device);
         self.stream = Some(stream);
@@ -161,7 +174,9 @@ impl AudioCapture {
     /// Stop capturing
     pub fn stop(&mut self) -> Result<()> {
         if let Some(stream) = self.stream.take() {
-            stream.pause().map_err(|e| Error::CaptureError(e.to_string()))?;
+            stream
+                .pause()
+                .map_err(|e| Error::CaptureError(e.to_string()))?;
         }
         self.device = None;
         self.sender = None;
@@ -169,21 +184,32 @@ impl AudioCapture {
     }
 
     /// Convert cpal device to our AudioDevice info
-    fn device_to_info(device: &cpal::Device, is_input: bool, is_output: bool) -> Result<AudioDevice> {
-        let name = device.name().map_err(|e| Error::CaptureError(e.to_string()))?;
-        
-        let configs = if is_input {
-            device.supported_input_configs()
-        } else {
-            device.supported_output_configs()
-        }.map_err(|e| Error::CaptureError(e.to_string()))?;
+    fn device_to_info(
+        device: &cpal::Device,
+        is_input: bool,
+        is_output: bool,
+    ) -> Result<AudioDevice> {
+        let name = device
+            .name()
+            .map_err(|e| Error::CaptureError(e.to_string()))?;
 
         let mut sample_rates = Vec::new();
-        for config in configs {
-            let min_rate = config.min_sample_rate().0;
-            let max_rate = config.max_sample_rate().0;
-            sample_rates.push(min_rate);
-            sample_rates.push(max_rate);
+        if is_input {
+            let configs = device
+                .supported_input_configs()
+                .map_err(|e| Error::CaptureError(e.to_string()))?;
+            for config in configs {
+                sample_rates.push(config.min_sample_rate().0);
+                sample_rates.push(config.max_sample_rate().0);
+            }
+        } else {
+            let configs = device
+                .supported_output_configs()
+                .map_err(|e| Error::CaptureError(e.to_string()))?;
+            for config in configs {
+                sample_rates.push(config.min_sample_rate().0);
+                sample_rates.push(config.max_sample_rate().0);
+            }
         }
         sample_rates.sort_unstable();
         sample_rates.dedup();
@@ -192,7 +218,8 @@ impl AudioCapture {
             device.default_input_config()
         } else {
             device.default_output_config()
-        }.map_err(|e| Error::CaptureError(e.to_string()))?;
+        }
+        .map_err(|e| Error::CaptureError(e.to_string()))?;
 
         Ok(AudioDevice {
             id: name.clone(),

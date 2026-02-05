@@ -87,7 +87,9 @@ impl Translator for OpenAiTranslator {
                 alternatives: Vec::new(),
             })
         } else {
-            Err(Error::TranslationFailed("No translation returned".to_string()))
+            Err(Error::TranslationFailed(
+                "No translation returned".to_string(),
+            ))
         }
     }
 

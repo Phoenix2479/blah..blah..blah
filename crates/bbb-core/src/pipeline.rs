@@ -114,7 +114,12 @@ impl Pipeline {
         }
 
         // Check subscription for cloud features
-        if self.config.use_cloud && !self.config.subscription_tier.has_feature(crate::types::Feature::CloudApis) {
+        if self.config.use_cloud
+            && !self
+                .config
+                .subscription_tier
+                .has_feature(crate::types::Feature::CloudApis)
+        {
             return Err(Error::SubscriptionRequired("Cloud APIs".to_string()));
         }
 
@@ -255,10 +260,13 @@ impl Pipeline {
 
                 // Translate
                 let start_time = std::time::Instant::now();
-                match translator.translate(&transcription.text, &source_lang, &config.target_language).await {
+                match translator
+                    .translate(&transcription.text, &source_lang, &config.target_language)
+                    .await
+                {
                     Ok(translation) => {
                         let processing_time = start_time.elapsed().as_millis() as u64;
-                        
+
                         let result = Translation {
                             id: uuid::Uuid::new_v4(),
                             timestamp: chrono::Utc::now(),
@@ -378,9 +386,15 @@ impl PipelineBuilder {
 
     /// Build the pipeline
     pub fn build(self) -> Result<Pipeline> {
-        let audio_source = self.audio_source.ok_or_else(|| Error::Config("Audio source required".to_string()))?;
-        let transcriber = self.transcriber.ok_or_else(|| Error::Config("Transcriber required".to_string()))?;
-        let translator = self.translator.ok_or_else(|| Error::Config("Translator required".to_string()))?;
+        let audio_source = self
+            .audio_source
+            .ok_or_else(|| Error::Config("Audio source required".to_string()))?;
+        let transcriber = self
+            .transcriber
+            .ok_or_else(|| Error::Config("Transcriber required".to_string()))?;
+        let translator = self
+            .translator
+            .ok_or_else(|| Error::Config("Translator required".to_string()))?;
 
         Ok(Pipeline::new(
             self.config,

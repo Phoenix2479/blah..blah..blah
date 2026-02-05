@@ -72,7 +72,10 @@ impl PiperTts {
                 // Parse voice info from filename (e.g., "en_US-lessac-medium")
                 let parts: Vec<&str> = voice_id.split('-').collect();
                 let language = parts.first().map(|s| s.to_string()).unwrap_or_default();
-                let name = parts.get(1).map(|s| s.to_string()).unwrap_or_else(|| voice_id.clone());
+                let name = parts
+                    .get(1)
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| voice_id.clone());
 
                 voices.push(TtsVoice {
                     id: voice_id,
