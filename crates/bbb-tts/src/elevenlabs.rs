@@ -44,10 +44,10 @@ impl ElevenLabsTts {
                 id: v.voice_id,
                 name: v.name,
                 languages: vec![v.labels.get("language").cloned().unwrap_or_default()],
-                gender: v.labels.get("gender").and_then(|g| match g.as_str() {
-                    "male" => Some(Gender::Male),
-                    "female" => Some(Gender::Female),
-                    _ => Some(Gender::Neutral),
+                gender: v.labels.get("gender").map(|g| match g.as_str() {
+                    "male" => Gender::Male,
+                    "female" => Gender::Female,
+                    _ => Gender::Neutral,
                 }),
                 is_local: false,
             })
@@ -90,7 +90,7 @@ impl ElevenLabsTts {
 #[async_trait]
 impl TextToSpeech for ElevenLabsTts {
     async fn synthesize(&self, text: &str, voice: &TtsVoice) -> Result<SynthesizedAudio> {
-        let audio_data = self.synthesize_speech(text, &voice.id).await?;
+        let _audio_data = self.synthesize_speech(text, &voice.id).await?;
 
         // Decode MP3 to PCM (simplified - in production use a proper MP3 decoder)
         // For now, return placeholder

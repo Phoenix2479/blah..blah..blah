@@ -172,13 +172,17 @@ fn wav_to_samples(wav_data: &[u8]) -> Result<Vec<f32>> {
     match spec.sample_format {
         hound::SampleFormat::Float => {
             for sample in reader.into_samples::<f32>() {
-                samples.push(sample.map_err(|e| Error::Io(e.into()))?);
+                samples.push(
+                    sample.map_err(|e| Error::SynthesisFailed(format!("WAV read error: {}", e)))?,
+                );
             }
         }
         hound::SampleFormat::Int => {
             let max_val = (1 << (spec.bits_per_sample - 1)) as f32;
             for sample in reader.into_samples::<i32>() {
-                let s = sample.map_err(|e| Error::Io(e.into()))? as f32;
+                let s = sample
+                    .map_err(|e| Error::SynthesisFailed(format!("WAV read error: {}", e)))?
+                    as f32;
                 samples.push(s / max_val);
             }
         }
@@ -201,7 +205,7 @@ impl StubTts {
 
 #[async_trait]
 impl TextToSpeech for StubTts {
-    async fn synthesize(&self, _text: &str, voice: &TtsVoice) -> Result<SynthesizedAudio> {
+    async fn synthesize(&self, _text: &str, _voice: &TtsVoice) -> Result<SynthesizedAudio> {
         // Generate a short sine wave as placeholder
         let sample_rate = 22050;
         let duration_ms = 500;
@@ -244,6 +248,3 @@ impl TextToSpeech for StubTts {
         &self.name
     }
 }
-
-// Add which crate for binary detection
-extern crate which;

@@ -229,22 +229,24 @@ impl AudioSource for FileSource {
     }
 
     async fn capture(&self) -> Result<AudioChunk> {
-        let mut position = self.position.borrow_mut();
-        let chunks = self.chunks.borrow();
+        // Get chunk without holding borrow across await
+        let chunk = {
+            let mut position = self.position.borrow_mut();
+            let chunks = self.chunks.borrow();
 
-        if *position >= chunks.len() {
-            // Loop back to beginning
-            *position = 0;
-        }
+            if *position >= chunks.len() {
+                // Loop back to beginning
+                *position = 0;
+            }
 
-        let chunk = chunks
-            .get(*position)
-            .cloned()
-            .ok_or_else(|| Error::CaptureError("No audio chunks available".to_string()))?;
+            let chunk = chunks
+                .get(*position)
+                .cloned()
+                .ok_or_else(|| Error::CaptureError("No audio chunks available".to_string()))?;
 
-        *position += 1;
-        drop(chunks);
-        drop(position);
+            *position += 1;
+            chunk
+        };
 
         // Simulate real-time capture delay
         tokio::time::sleep(Duration::from_millis(chunk.duration_ms)).await;

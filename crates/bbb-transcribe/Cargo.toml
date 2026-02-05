@@ -16,6 +16,11 @@ reqwest = { workspace = true }
 tracing = { workspace = true }
 async-trait = { workspace = true }
 
+# Audio processing
+hound = { workspace = true }
+tempfile = { workspace = true }
+dirs = { workspace = true }
+
 # Internal dependencies
 bbb-types = { workspace = true }
 bbb-audio = { workspace = true }

@@ -68,13 +68,16 @@ impl Translator for DeepLTranslator {
                 to: to.as_code(),
             })?;
 
-        let mut params = vec![("text", text), ("target_lang", &target_lang)];
+        // Get source language if specified (not auto)
+        let source_lang = if *from != Language::Auto {
+            Self::to_deepl_code(from)
+        } else {
+            None
+        };
 
-        // Add source language if specified (not auto)
-        if *from != Language::Auto {
-            if let Some(source_lang) = Self::to_deepl_code(from) {
-                params.push(("source_lang", &source_lang));
-            }
+        let mut params = vec![("text", text), ("target_lang", &target_lang)];
+        if let Some(ref sl) = source_lang {
+            params.push(("source_lang", sl));
         }
 
         let response = self
@@ -134,6 +137,7 @@ struct DeepLResponse {
 
 /// DeepL translation entry
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 struct DeepLTranslation {
     detected_source_language: Option<String>,
     text: String,

@@ -142,20 +142,76 @@ pub fn play_audio(audio: &SynthesizedAudio) -> Result<()> {
     let sample_index = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let samples = Arc::new(samples);
 
+    let stream_config = cpal::StreamConfig {
+        channels: config.channels(),
+        sample_rate: config.sample_rate(),
+        buffer_size: cpal::BufferSize::Default,
+    };
+
     let stream = match config.sample_format() {
         cpal::SampleFormat::F32 => {
-            build_output_stream::<f32>(&device, &config, samples, sample_index)
+            let samples = samples.clone();
+            let sample_index = sample_index.clone();
+            device
+                .build_output_stream(
+                    &stream_config,
+                    move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
+                        let idx = sample_index.load(std::sync::atomic::Ordering::Relaxed);
+                        for (i, sample) in data.iter_mut().enumerate() {
+                            *sample = samples.get(idx + i).copied().unwrap_or(0.0);
+                        }
+                        sample_index.fetch_add(data.len(), std::sync::atomic::Ordering::Relaxed);
+                    },
+                    |err| eprintln!("Stream error: {}", err),
+                    None,
+                )
+                .map_err(|e| Error::PlaybackError(e.to_string()))?
         }
         cpal::SampleFormat::I16 => {
-            build_output_stream::<i16>(&device, &config, samples, sample_index)
+            let samples = samples.clone();
+            let sample_index = sample_index.clone();
+            device
+                .build_output_stream(
+                    &stream_config,
+                    move |data: &mut [i16], _: &cpal::OutputCallbackInfo| {
+                        let idx = sample_index.load(std::sync::atomic::Ordering::Relaxed);
+                        for (i, sample) in data.iter_mut().enumerate() {
+                            let s = samples.get(idx + i).copied().unwrap_or(0.0);
+                            *sample = (s * i16::MAX as f32) as i16;
+                        }
+                        sample_index.fetch_add(data.len(), std::sync::atomic::Ordering::Relaxed);
+                    },
+                    |err| eprintln!("Stream error: {}", err),
+                    None,
+                )
+                .map_err(|e| Error::PlaybackError(e.to_string()))?
         }
         cpal::SampleFormat::U16 => {
-            build_output_stream::<u16>(&device, &config, samples, sample_index)
+            let samples = samples.clone();
+            let sample_index = sample_index.clone();
+            device
+                .build_output_stream(
+                    &stream_config,
+                    move |data: &mut [u16], _: &cpal::OutputCallbackInfo| {
+                        let idx = sample_index.load(std::sync::atomic::Ordering::Relaxed);
+                        for (i, sample) in data.iter_mut().enumerate() {
+                            let s = samples.get(idx + i).copied().unwrap_or(0.0);
+                            // Convert from -1.0..1.0 to 0..u16::MAX
+                            *sample = ((s + 1.0) * 0.5 * u16::MAX as f32) as u16;
+                        }
+                        sample_index.fetch_add(data.len(), std::sync::atomic::Ordering::Relaxed);
+                    },
+                    |err| eprintln!("Stream error: {}", err),
+                    None,
+                )
+                .map_err(|e| Error::PlaybackError(e.to_string()))?
         }
-        _ => Err(Error::PlaybackError(
-            "Unsupported sample format".to_string(),
-        )),
-    }?;
+        _ => {
+            return Err(Error::PlaybackError(
+                "Unsupported sample format".to_string(),
+            ))
+        }
+    };
 
     stream
         .play()
@@ -165,40 +221,4 @@ pub fn play_audio(audio: &SynthesizedAudio) -> Result<()> {
     std::thread::sleep(std::time::Duration::from_millis(audio.duration_ms));
 
     Ok(())
-}
-
-fn build_output_stream<T>(
-    device: &cpal::Device,
-    config: &cpal::SupportedOutputConfig,
-    samples: Arc<Vec<f32>>,
-    sample_index: Arc<std::sync::atomic::AtomicUsize>,
-) -> Result<cpal::Stream>
-where
-    T: cpal::SizedSample + From<f32>,
-{
-    let stream_config = cpal::StreamConfig {
-        channels: config.channels(),
-        sample_rate: config.sample_rate(),
-        buffer_size: cpal::BufferSize::Default,
-    };
-
-    let stream = device
-        .build_output_stream(
-            &stream_config,
-            move |data: &mut [T], _: &cpal::OutputCallbackInfo| {
-                let idx = sample_index.load(std::sync::atomic::Ordering::Relaxed);
-                for (i, sample) in data.iter_mut().enumerate() {
-                    *sample = samples
-                        .get(idx + i)
-                        .map(|&s| T::from(s))
-                        .unwrap_or_else(|| T::from(0.0f32));
-                }
-                sample_index.fetch_add(data.len(), std::sync::atomic::Ordering::Relaxed);
-            },
-            |err| eprintln!("Stream error: {}", err),
-            None,
-        )
-        .map_err(|e| Error::PlaybackError(e.to_string()))?;
-
-    Ok(stream)
 }

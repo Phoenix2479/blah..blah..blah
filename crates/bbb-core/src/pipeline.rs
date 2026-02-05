@@ -9,7 +9,7 @@ use bbb_tts::TextToSpeech;
 use std::sync::Arc;
 use tokio::sync::{mpsc, Mutex, RwLock};
 use tokio::time::{timeout, Duration};
-use tracing::{debug, error, info, warn};
+use tracing::{debug, error, info};
 
 /// Configuration for the translation pipeline
 #[derive(Debug, Clone)]
@@ -141,7 +141,9 @@ impl Pipeline {
         let event_tx = self.event_tx.clone();
         let config = self.config.clone();
 
-        tokio::spawn(async move {
+        // Use spawn_local since AudioSource is not Send (cpal::Stream is not thread-safe)
+        // This requires the caller to run within a LocalSet
+        tokio::task::spawn_local(async move {
             Self::run_pipeline(
                 running,
                 audio_source,
