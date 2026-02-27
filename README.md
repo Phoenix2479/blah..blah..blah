@@ -3,122 +3,179 @@
 > **Real-time voice translation that works on any audio source.**
 
 [![License: MIT/Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE-MIT)
+[![CI](https://github.com/Phoenix2479/blah..blah..blah/actions/workflows/ci.yml/badge.svg)](https://github.com/Phoenix2479/blah..blah..blah/actions)
 [![Beta](https://img.shields.io/badge/status-beta-orange.svg)](docs/BETA_TESTING.md)
-
-**[🧪 Join the Beta →](docs/BETA_TESTING.md)**
 
 ---
 
-## ✨ What It Does
+## What It Does
 
 **Capture any audio source → Transcribe → Translate → Output as text or voice**
 
-- 🎧 **Works on ANY audio source** - System audio, microphone, browser tabs
-- 🔒 **Privacy-first** - Local AI models, no data leaves your device
-- ☁️ **Cloud optional** - Use your own API keys for better quality
-- 💻 **Desktop + Browser** - Use whichever you prefer
-- 🌍 **200+ languages** - Powered by Whisper and NLLB
+- **Works on ANY audio source** — System audio, microphone, browser tabs
+- **Privacy-first** — Local AI models, no data leaves your device
+- **Cloud optional** — Bring your own API keys for OpenAI, DeepL, ElevenLabs
+- **Desktop + Browser + CLI** — Use whichever fits your workflow
+- **200+ languages** — Powered by Whisper and NLLB-200
+- **Plugin system** — Extend with profanity filters, SRT export, WebSocket streaming
+- **Conversation mode** — Bidirectional two-speaker translation
 
-## 🚀 Quick Start
+## Quick Start
+
+### CLI (fastest way to try)
+
+```bash
+# Install
+cargo install --path crates/bbb-cli
+
+# Download a model
+bbb models download whisper-base
+
+# Transcribe a file
+bbb transcribe --input audio.wav
+
+# Translate (requires cloud API key or NLLB model)
+bbb translate --from auto --to es --input audio.wav --cloud
+
+# See all commands
+bbb --help
+```
 
 ### Desktop App
 
-1. **Download** the latest release for your OS
-2. **Install** the app
-3. **Download models** on first launch (75MB - 3GB depending on quality)
-4. **Start translating!**
+```bash
+cd desktop && npm install && npm run tauri:dev
+```
 
 ### Browser Extension
 
-1. **Install** from Chrome Web Store or Firefox Add-ons
-2. **Click the icon** on any video/audio page
-3. **Select languages** and start translation
+```bash
+cd extension && npm install && npm run dev
+```
 
-## 📋 Features
+## Features
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Local Transcription (Whisper) | ✅ Working | Via whisper-cli subprocess; ONNX path available with `onnx-whisper` feature |
-| Local Translation (NLLB) | ⚠️ Stubbed | Mock translation without `onnx` feature; real ONNX inference code ready |
-| Local TTS (Piper) | ⚠️ Stubbed | Piper integration scaffolded, not yet wired |
-| Cloud APIs (OpenAI, DeepL) | ✅ Working | Bring your own API keys |
-| ElevenLabs TTS | ✅ Working | MP3 decoding via symphonia |
-| Desktop App | ⚠️ Alpha | UI wired to backend, needs model downloads for real use |
-| Browser Extension | ⚠️ Alpha | Native messaging host + cloud fallback implemented |
-| System Audio Capture | ⚠️ Platform-dependent | macOS: needs BlackHole; Windows: WASAPI; Linux: PulseAudio monitor |
+| **Transcription** | | |
+| Local Whisper (whisper.cpp) | ✅ Working | Via subprocess; ONNX path behind `onnx-whisper` feature |
+| Cloud Whisper (OpenAI) | ✅ Working | Bring your own API key |
+| VAD streaming | ✅ Working | Silero VAD via ONNX, partial transcription support |
+| **Translation** | | |
+| Local NLLB-200 (ONNX) | ✅ Working | Behind `onnx` feature flag; encoder/decoder greedy decoding |
+| Cloud DeepL | ✅ Working | Free and Pro API support |
+| Cloud OpenAI GPT | ✅ Working | Via chat completions |
+| **Text-to-Speech** | | |
+| Local Piper TTS | ✅ Working | Requires `piper` binary + voice model download |
+| Cloud ElevenLabs | ✅ Working | MP3 decoding via symphonia |
+| **Apps** | | |
+| Desktop (Tauri + Svelte) | ✅ Working | Settings, model manager, conversation mode, floating overlay |
+| Browser Extension (WXT) | ✅ Working | Tab capture, native messaging host, cloud fallback |
+| CLI (`bbb`) | ✅ Working | Transcribe, translate, model management, JSON output |
+| **Platform** | | |
+| macOS audio capture | ✅ Working | CoreAudio + BlackHole auto-detection with built-in setup diagnostics |
+| Windows audio capture | ✅ Working | WASAPI loopback |
+| Linux audio capture | ✅ Working | PulseAudio monitor source |
+| GPU acceleration | ✅ Detection | CUDA, CoreML, DirectML (behind feature flags) |
+| **Extras** | | |
+| Plugin system | ✅ Working | Profanity filter, terminology override, SRT export, WebSocket broadcaster |
+| WebSocket broadcaster | ✅ Working | Stream translations to OBS/external apps in real time |
+| SRT/WebVTT export | ✅ Working | Live subtitle file export with proper timestamp tracking |
+| Floating overlay | ✅ Working | Always-on-top transparent subtitle window |
+| Conversation mode | ✅ Working | Two speakers, bidirectional translation |
+| Model manager | ✅ Working | Download, verify checksums, quantized variants (INT8) |
+| Accessibility | ✅ Working | High contrast, large text, keyboard shortcuts, deaf/HoH mode |
+| Subscription/payments | ✅ Working | Stripe integration (behind `payments` feature flag) |
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 Audio Source → [Transcribe] → [Translate] → [Output]
      ↓              ↓              ↓           ↓
-  System      Whisper/NLLB    Text/Voice   Subtitles
-  Microphone    Local/Cloud                  TTS
-  Browser Tab
+  System      Whisper (local)  NLLB (local)  Subtitles
+  Microphone  OpenAI (cloud)   DeepL (cloud) TTS voice
+  Browser Tab                  GPT (cloud)   SRT/WebVTT
+  WAV file                                   WebSocket
+                                              Floating overlay
 ```
 
-**Tech Stack:**
-- **Core**: Rust (async, high performance)
-- **Desktop**: Tauri + Svelte
-- **Extension**: WXT + TypeScript
-- **AI**: whisper.cpp, NLLB, Piper
+**Crates:**
+| Crate | Purpose |
+|-------|---------|
+| `bbb-types` | Shared types (Language, BufferMode, SubscriptionTier) |
+| `bbb-audio` | Audio capture, resampling, VAD |
+| `bbb-transcribe` | Whisper local + OpenAI cloud transcription |
+| `bbb-translate` | NLLB local + DeepL/OpenAI cloud translation |
+| `bbb-tts` | Piper local + ElevenLabs cloud TTS |
+| `bbb-core` | Pipeline orchestration, plugins, streaming, conversation |
+| `bbb-config` | Settings, API key storage (OS keychain) |
+| `bbb-models` | Model registry, download manager, checksum verification |
+| `bbb-payments` | Stripe subscription (feature-gated) |
+| `bbb-native-host` | Browser extension native messaging host |
+| `bbb-cli` | Headless CLI tool |
 
-## 🛠️ Development
+**Tech Stack:** Rust, Tokio, Tauri, Svelte 4, WXT, whisper.cpp, NLLB-200, Piper, ONNX Runtime
+
+## Development
 
 ```bash
 # Clone
 git clone https://github.com/Phoenix2479/blah..blah..blah.git
 cd blah-blah-blah
 
-# Build Rust core
+# Build all Rust crates
 cargo build --workspace
 
-# Desktop app
+# Run tests
+cargo test --workspace
+
+# Lint
+cargo fmt --all -- --check
+cargo clippy --workspace
+
+# Desktop app (dev mode)
 cd desktop && npm install && npm run tauri:dev
 
-# Browser extension  
+# Browser extension (dev mode)
 cd extension && npm install && npm run dev
 ```
 
-See [docs/development.md](docs/development.md) for details.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/development.md](docs/development.md) for details.
 
-## 💝 Philosophy
+## Philosophy
 
 > **"We translate. You choose how."**
 
-- **Not dictators** - Use local models, cloud APIs, or both
-- **Privacy first** - Your audio never leaves your device unless you want it to
-- **Open source** - MIT/Apache-2.0 dual license
-- **Accessible** - Local models are free forever
+- **Your choice** — Local models, cloud APIs, or both
+- **Your privacy** — Audio never leaves your device unless you want it to
+- **Your freedom** — MIT/Apache-2.0 dual license
+- **Your wallet** — Local models are free forever
 
-## 🧪 Beta Testing
+## Contributing
 
-We're currently in beta! Help us improve:
+We're in beta and welcome contributions of all kinds:
 
-- 🐛 [Report bugs](https://github.com/Phoenix2479/blah..blah..blah/issues)
-- 💡 [Request features](https://github.com/Phoenix2479/blah..blah..blah/discussions)
-- 💬 [Join the discussion](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- [Report bugs](https://github.com/Phoenix2479/blah..blah..blah/issues)
+- [Request features](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- [Join the discussion](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- [Beta Testing Guide](docs/BETA_TESTING.md)
 
-**[Beta Testing Guide →](docs/BETA_TESTING.md)**
+## License
 
-## 📜 License
+Dual-licensed under [MIT](LICENSE-MIT) and [Apache 2.0](LICENSE-APACHE). Choose whichever you prefer.
 
-Dual-licensed under:
-- [MIT License](LICENSE-MIT)
-- [Apache License 2.0](LICENSE-APACHE)
+## Acknowledgments
 
-You can choose whichever you prefer.
-
-## 🙏 Acknowledgments
-
-- [OpenAI Whisper](https://github.com/openai/whisper) - Speech recognition
-- [Meta NLLB](https://github.com/facebookresearch/fairseq/tree/nllb) - Translation
-- [Piper](https://github.com/rhasspy/piper) - Text-to-speech
-- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) - Local inference
-- [Tauri](https://tauri.app/) - Desktop framework
+- [whisper.cpp](https://github.com/ggerganov/whisper.cpp) — Local speech recognition
+- [Meta NLLB-200](https://github.com/facebookresearch/fairseq/tree/nllb) — 200-language translation
+- [Piper](https://github.com/rhasspy/piper) — Local text-to-speech
+- [Silero VAD](https://github.com/snakers4/silero-vad) — Voice activity detection
+- [ONNX Runtime](https://onnxruntime.ai/) — Cross-platform ML inference
+- [Tauri](https://tauri.app/) — Desktop framework
+- [WXT](https://wxt.dev/) — Browser extension framework
 
 ---
 
 Made with 💙 by Dinki
 
-**[⬆ Back to Top](#blahblahblah-)**
+**[Back to Top](#blahblahblah-)**
