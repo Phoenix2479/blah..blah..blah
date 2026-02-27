@@ -85,7 +85,7 @@ cd extension && npm install && npm run dev
 | Conversation mode | ✅ Working | Two speakers, bidirectional translation |
 | Model manager | ✅ Working | Download, verify checksums, quantized variants (INT8) |
 | Accessibility | ✅ Working | High contrast, large text, keyboard shortcuts, deaf/HoH mode |
-| Subscription/payments | ✅ Working | Stripe integration (behind `payments` feature flag) |
+| Subscription/payments | ✅ Ready | Future monetization infrastructure; all features free for now |
 
 ## Architecture
 
