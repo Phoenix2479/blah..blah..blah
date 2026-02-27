@@ -66,7 +66,7 @@
       "csp": null
     },
     "systemTray": {
-      "iconPath": "icons/icon.svg",
+      "iconPath": "icons/32x32.png",
       "iconAsTemplate": true,
       "menuOnLeftClick": false
     },

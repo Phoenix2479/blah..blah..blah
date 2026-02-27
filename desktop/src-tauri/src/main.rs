@@ -1,10 +1,9 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use bbb_config::{ApiKeyStore, ApiKeyType, AppConfig, SubscriptionManager};
-use bbb_core::prelude::*;
+use bbb_config::{AppConfig, SubscriptionManager};
 use std::sync::Arc;
-use tauri::{Manager, State, SystemTray, SystemTrayEvent, SystemTrayMenu};
+use tauri::{Manager, SystemTray, SystemTrayEvent, SystemTrayMenu};
 use tokio::sync::Mutex;
 
 mod commands;
@@ -126,13 +125,10 @@ async fn main() -> anyhow::Result<()> {
             },
             _ => {}
         })
-        .on_window_event(|event| match event.event() {
-            tauri::WindowEvent::CloseRequested { api, .. } => {
-                // Hide instead of close when clicking X
-                event.window().hide().unwrap();
-                api.prevent_close();
-            }
-            _ => {}
+        .on_window_event(|event| if let tauri::WindowEvent::CloseRequested { api, .. } = event.event() {
+            // Hide instead of close when clicking X
+            event.window().hide().unwrap();
+            api.prevent_close();
         })
         .invoke_handler(tauri::generate_handler![
             // Config commands

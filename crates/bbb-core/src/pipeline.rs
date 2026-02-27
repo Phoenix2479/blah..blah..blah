@@ -177,9 +177,7 @@ impl Pipeline {
         let config = self.config.clone();
         let tts_voice = self.config.tts_voice.clone();
 
-        // Use spawn_local since AudioSource is not Send (cpal::Stream is not thread-safe)
-        // This requires the caller to run within a LocalSet
-        tokio::task::spawn_local(async move {
+        tokio::spawn(async move {
             Self::run_pipeline(
                 running,
                 audio_source,

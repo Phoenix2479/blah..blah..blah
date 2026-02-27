@@ -11,7 +11,7 @@ edition = "2021"
 tauri-build = { version = "1.5", features = [] }
 
 [dependencies]
-tauri = { version = "1.5", features = ["shell-open", "system-tray"] }
+tauri = { version = "1.5", features = [ "window-start-dragging", "window-minimize", "window-show", "window-maximize", "window-hide", "window-close", "window-unmaximize", "window-unminimize", "shell-open", "system-tray"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
@@ -26,6 +26,7 @@ bbb-transcribe = { workspace = true }
 bbb-translate = { workspace = true }
 bbb-tts = { workspace = true }
 bbb-config = { workspace = true }
+bbb-models = { workspace = true }
 
 [features]
 default = ["custom-protocol"]

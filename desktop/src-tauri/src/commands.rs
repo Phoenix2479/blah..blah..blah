@@ -1,12 +1,10 @@
 //! Tauri command handlers
 
 use crate::AppState;
-use bbb_audio::{AudioDevice, MicrophoneSource, SystemAudioSource};
+use bbb_audio::{MicrophoneSource, SystemAudioSource};
 use bbb_config::{ApiKeyInfo, ApiKeyStore, ApiKeyType, Subscription};
 use bbb_core::{Language, Translation};
-use std::sync::Arc;
 use tauri::{Manager, State, WindowBuilder, WindowUrl};
-use tokio::sync::Mutex;
 
 /// Load application configuration
 #[tauri::command]
@@ -23,12 +21,12 @@ pub async fn save_config(
 ) -> Result<(), String> {
     let mut config = state.config.lock().await;
     *config = new_config.clone();
-    
+
     config
         .save()
         .await
         .map_err(|e| format!("Failed to save config: {}", e))?;
-    
+
     Ok(())
 }
 
@@ -42,11 +40,8 @@ pub async fn start_pipeline(
     let config = state.config.lock().await;
     let mut pipeline = state.pipeline.lock().await;
 
-    // Convert language strings
     let source = parse_language(&source_lang);
     let target = parse_language(&target_lang);
-
-    // Check if cloud features are allowed
     let can_use_cloud = config.can_use_cloud();
 
     pipeline
@@ -78,13 +73,9 @@ pub async fn get_pipeline_status(state: State<'_, AppState>) -> Result<PipelineS
 /// List available audio devices
 #[tauri::command]
 pub async fn list_audio_devices() -> Result<Vec<AudioDeviceInfo>, String> {
-    // Try to get system audio devices first
-    let system_source = SystemAudioSource::new();
-    let mic_source = MicrophoneSource::new();
-
     let mut devices = Vec::new();
 
-    if let Ok(sys_devices) = system_source.list_devices().await {
+    if let Ok(sys_devices) = SystemAudioSource::list_loopback_devices() {
         for d in sys_devices {
             devices.push(AudioDeviceInfo {
                 id: d.id,
@@ -95,14 +86,16 @@ pub async fn list_audio_devices() -> Result<Vec<AudioDeviceInfo>, String> {
         }
     }
 
-    if let Ok(mic_devices) = mic_source.list_devices().await {
+    if let Ok(mic_devices) = MicrophoneSource::list_mic_devices() {
         for d in mic_devices {
-            devices.push(AudioDeviceInfo {
-                id: d.id,
-                name: d.name,
-                is_input: d.is_input,
-                is_output: d.is_output,
-            });
+            if !devices.iter().any(|existing| existing.id == d.id) {
+                devices.push(AudioDeviceInfo {
+                    id: d.id,
+                    name: d.name,
+                    is_input: d.is_input,
+                    is_output: d.is_output,
+                });
+            }
         }
     }
 
@@ -151,11 +144,11 @@ pub async fn get_subscription(state: State<'_, AppState>) -> Result<Subscription
 pub async fn start_trial(state: State<'_, AppState>) -> Result<Subscription, String> {
     let mut subscription = state.subscription.lock().await;
     subscription.start_trial(7);
-    
+
     let mut config = state.config.lock().await;
     config.subscription = subscription.subscription().clone();
     config.save().await.map_err(|e| e.to_string())?;
-    
+
     Ok(subscription.subscription().clone())
 }
 
@@ -204,14 +197,12 @@ fn parse_language(code: &str) -> Language {
     }
 }
 
-/// Pipeline status response
 #[derive(serde::Serialize)]
 pub struct PipelineStatus {
     is_running: bool,
     detected_language: Option<String>,
 }
 
-/// Audio device info for frontend
 #[derive(serde::Serialize)]
 pub struct AudioDeviceInfo {
     id: String,
@@ -222,7 +213,6 @@ pub struct AudioDeviceInfo {
 
 // ── Model Management Commands ──────────────────────────────
 
-/// List all available models with download status
 #[tauri::command]
 pub async fn list_models() -> Result<Vec<ModelInfoResponse>, String> {
     let manager = bbb_models::ModelManager::new();
@@ -242,21 +232,18 @@ pub async fn list_models() -> Result<Vec<ModelInfoResponse>, String> {
         .collect())
 }
 
-/// Download a model by ID
 #[tauri::command]
-pub async fn download_model(
-    model_id: String,
-    app_handle: tauri::AppHandle,
-) -> Result<(), String> {
+pub async fn download_model(model_id: String, app_handle: tauri::AppHandle) -> Result<(), String> {
     let manager = bbb_models::ModelManager::new();
+    let id_clone = model_id.clone();
     let handle = app_handle.clone();
 
     manager
-        .download(&model_id, move |downloaded, total| {
+        .download(&id_clone, move |downloaded, total| {
             let _ = handle.emit_all(
                 "model-download-progress",
                 serde_json::json!({
-                    "model_id": model_id.clone(),
+                    "model_id": model_id,
                     "downloaded": downloaded,
                     "total": total,
                 }),
@@ -268,7 +255,6 @@ pub async fn download_model(
     Ok(())
 }
 
-/// Delete a downloaded model
 #[tauri::command]
 pub async fn delete_model(model_id: String) -> Result<(), String> {
     let manager = bbb_models::ModelManager::new();
@@ -283,7 +269,6 @@ pub async fn delete_model(model_id: String) -> Result<(), String> {
     Ok(())
 }
 
-/// Model info for frontend display
 #[derive(serde::Serialize)]
 pub struct ModelInfoResponse {
     id: String,
@@ -297,7 +282,6 @@ pub struct ModelInfoResponse {
 
 // ── Conversation Mode Commands ──────────────────────────────
 
-/// Start conversation mode
 #[tauri::command]
 pub async fn start_conversation(
     language_a: String,
@@ -317,7 +301,6 @@ pub async fn start_conversation(
         .map_err(|e| format!("Failed to start conversation: {}", e))
 }
 
-/// Stop conversation mode
 #[tauri::command]
 pub async fn stop_conversation(state: State<'_, AppState>) -> Result<(), String> {
     let mut pipeline = state.pipeline.lock().await;
@@ -329,7 +312,6 @@ pub async fn stop_conversation(state: State<'_, AppState>) -> Result<(), String>
 
 // ── GPU Commands ──────────────────────────────
 
-/// Detect available GPU providers
 #[tauri::command]
 pub async fn detect_gpu() -> Result<GpuStatusResponse, String> {
     let gpu = bbb_core::gpu::GpuManager::detect();
@@ -342,7 +324,6 @@ pub async fn detect_gpu() -> Result<GpuStatusResponse, String> {
     })
 }
 
-/// Get GPU status
 #[tauri::command]
 pub async fn get_gpu_status() -> Result<GpuStatusResponse, String> {
     detect_gpu().await
@@ -358,18 +339,13 @@ pub struct GpuStatusResponse {
 
 // ── Accessibility Commands ──────────────────────────────
 
-/// Register global keyboard shortcuts
 #[tauri::command]
-pub async fn register_shortcuts(state: State<'_, AppState>) -> Result<(), String> {
-    // Shortcuts are registered via GlobalShortcutManager in main.rs setup
+pub async fn register_shortcuts(_state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
-/// Toggle pipeline (for global shortcut)
 #[tauri::command]
-pub async fn toggle_pipeline(
-    state: State<'_, AppState>,
-) -> Result<bool, String> {
+pub async fn toggle_pipeline(state: State<'_, AppState>) -> Result<bool, String> {
     let config = state.config.lock().await;
     let mut pipeline = state.pipeline.lock().await;
 
@@ -391,10 +367,8 @@ pub async fn toggle_pipeline(
 
 // ── Plugin Commands ──────────────────────────────
 
-/// List available plugins
 #[tauri::command]
 pub async fn list_plugins() -> Result<Vec<PluginInfoResponse>, String> {
-    // Return built-in plugins info
     Ok(vec![
         PluginInfoResponse {
             name: "profanity-filter".to_string(),
@@ -434,12 +408,8 @@ pub async fn list_plugins() -> Result<Vec<PluginInfoResponse>, String> {
     ])
 }
 
-/// Enable a plugin
 #[tauri::command]
-pub async fn enable_plugin(
-    plugin_name: String,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
+pub async fn enable_plugin(plugin_name: String, state: State<'_, AppState>) -> Result<(), String> {
     let mut config = state.config.lock().await;
     if !config.plugins.enabled_plugins.contains(&plugin_name) {
         config.plugins.enabled_plugins.push(plugin_name);
@@ -447,12 +417,8 @@ pub async fn enable_plugin(
     Ok(())
 }
 
-/// Disable a plugin
 #[tauri::command]
-pub async fn disable_plugin(
-    plugin_name: String,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
+pub async fn disable_plugin(plugin_name: String, state: State<'_, AppState>) -> Result<(), String> {
     let mut config = state.config.lock().await;
     config.plugins.enabled_plugins.retain(|p| p != &plugin_name);
     Ok(())
@@ -469,7 +435,6 @@ pub struct PluginInfoResponse {
 
 // ── Export Commands ──────────────────────────────
 
-/// Start subtitle export
 #[tauri::command]
 pub async fn start_export(
     format: String,
@@ -495,12 +460,8 @@ pub async fn start_export(
     Ok(())
 }
 
-/// Stop subtitle export
 #[tauri::command]
-pub async fn stop_export(
-    format: String,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
+pub async fn stop_export(format: String, state: State<'_, AppState>) -> Result<(), String> {
     let mut config = state.config.lock().await;
     match format.as_str() {
         "srt" => config.export.srt_enabled = false,
@@ -513,7 +474,6 @@ pub async fn stop_export(
 
 // ── Floating Overlay Commands ──────────────────────────────
 
-/// Open the floating subtitle overlay window
 #[tauri::command]
 pub async fn open_overlay(app_handle: tauri::AppHandle) -> Result<(), String> {
     if app_handle.get_window("overlay").is_some() {
@@ -529,7 +489,6 @@ pub async fn open_overlay(app_handle: tauri::AppHandle) -> Result<(), String> {
     .inner_size(600.0, 120.0)
     .min_inner_size(300.0, 60.0)
     .always_on_top(true)
-    .transparent(true)
     .decorations(false)
     .resizable(true)
     .skip_taskbar(true)
@@ -540,7 +499,6 @@ pub async fn open_overlay(app_handle: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Close the floating subtitle overlay window
 #[tauri::command]
 pub async fn close_overlay(app_handle: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app_handle.get_window("overlay") {
@@ -549,13 +507,8 @@ pub async fn close_overlay(app_handle: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Move the overlay window to a specific position
 #[tauri::command]
-pub async fn move_overlay(
-    x: f64,
-    y: f64,
-    app_handle: tauri::AppHandle,
-) -> Result<(), String> {
+pub async fn move_overlay(x: f64, y: f64, app_handle: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app_handle.get_window("overlay") {
         window
             .set_position(tauri::Position::Physical(tauri::PhysicalPosition {

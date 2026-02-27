@@ -128,7 +128,7 @@ impl ConversationPipeline {
         let translator_a = translator.clone();
         let config_a = self.config.streaming_config.clone();
 
-        tokio::task::spawn_local(async move {
+        tokio::spawn(async move {
             Self::run_speaker_pipeline(
                 Speaker::A,
                 running_a,
@@ -150,7 +150,7 @@ impl ConversationPipeline {
         let lang_b2 = self.config.language_b.clone();
         let config_b = self.config.streaming_config.clone();
 
-        tokio::task::spawn_local(async move {
+        tokio::spawn(async move {
             Self::run_speaker_pipeline(
                 Speaker::B,
                 running_b,

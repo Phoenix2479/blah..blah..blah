@@ -1,23 +1,23 @@
 //! System tray menu items
 
-use tauri::SystemTrayMenuItem;
+use tauri::CustomMenuItem;
 
 /// Create "Show" menu item
-pub fn create_show_item() -> tauri::SystemTrayMenuItem {
-    tauri::CustomMenuItem::new("show", "Show").into()
+pub fn create_show_item() -> CustomMenuItem {
+    CustomMenuItem::new("show", "Show")
 }
 
 /// Create "Start Recording" menu item
-pub fn create_start_item() -> tauri::SystemTrayMenuItem {
-    tauri::CustomMenuItem::new("start", "▶ Start Recording").into()
+pub fn create_start_item() -> CustomMenuItem {
+    CustomMenuItem::new("start", "▶ Start Recording")
 }
 
 /// Create "Stop Recording" menu item
-pub fn create_stop_item() -> tauri::SystemTrayMenuItem {
-    tauri::CustomMenuItem::new("stop", "⏹ Stop Recording").into()
+pub fn create_stop_item() -> CustomMenuItem {
+    CustomMenuItem::new("stop", "⏹ Stop Recording")
 }
 
 /// Create "Quit" menu item
-pub fn create_quit_item() -> tauri::SystemTrayMenuItem {
-    tauri::CustomMenuItem::new("quit", "Quit").into()
+pub fn create_quit_item() -> CustomMenuItem {
+    CustomMenuItem::new("quit", "Quit")
 }

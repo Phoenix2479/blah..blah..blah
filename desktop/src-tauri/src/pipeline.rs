@@ -1,11 +1,11 @@
 //! Pipeline manager for the desktop app
 
-use bbb_audio::{AudioSource, MicrophoneSource, SystemAudioSource};
-use bbb_config::{ApiKeyStore, ApiKeyType, AppConfig};
+use bbb_audio::{AudioSource, MicrophoneSource};
+use bbb_config::{ApiKeyStore, ApiKeyType};
+use bbb_core::conversation::{ConversationConfig, ConversationEvent, ConversationPipeline};
 use bbb_core::{
     BufferMode, Language, OutputMode, Pipeline, PipelineBuilder, PipelineConfig, Translation,
 };
-use bbb_core::conversation::{ConversationConfig, ConversationEvent, ConversationPipeline, Speaker};
 use bbb_transcribe::{StubTranscriber, WhisperTranscriber};
 use bbb_translate::{DeepLTranslator, NllbTranslator, OpenAiTranslator, StubTranslator};
 use std::collections::VecDeque;
@@ -20,6 +20,7 @@ pub struct PipelineManager {
     conversation: Option<Arc<ConversationPipeline>>,
     translations: Arc<Mutex<VecDeque<Translation>>>,
     detected_language: Option<Language>,
+    #[allow(dead_code)]
     config: PipelineConfig,
     app_handle: Option<AppHandle>,
 }
@@ -55,9 +56,9 @@ impl PipelineManager {
         }
 
         // Build configuration
-        let config = PipelineConfig {
-            source_language: source_lang,
-            target_language: target_lang,
+        let _config = PipelineConfig {
+            source_language: source_lang.clone(),
+            target_language: target_lang.clone(),
             output_mode: OutputMode::Subtitles,
             buffer_mode: BufferMode::Balanced,
             buffer_strategy: bbb_core::pipeline::BufferStrategy::default(),
@@ -277,7 +278,7 @@ impl PipelineManager {
 
         // Forward conversation events to frontend
         let app_handle = self.app_handle.clone();
-        let translations = self.translations.clone();
+        let _translations = self.translations.clone();
         let conv_ref = conv.clone();
         tokio::spawn(async move {
             let mut events = conv_ref.events().await;
@@ -312,7 +313,10 @@ impl PipelineManager {
                             );
                         }
                     }
-                    ConversationEvent::SpeakerActivity { speaker, is_speaking } => {
+                    ConversationEvent::SpeakerActivity {
+                        speaker,
+                        is_speaking,
+                    } => {
                         if let Some(ref handle) = app_handle {
                             let _ = handle.emit_all(
                                 "conversation-activity",

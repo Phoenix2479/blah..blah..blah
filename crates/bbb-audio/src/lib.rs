@@ -152,8 +152,8 @@ impl AudioChunk {
 }
 
 /// Audio source trait for different capture methods
-#[async_trait(?Send)]
-pub trait AudioSource {
+#[async_trait]
+pub trait AudioSource: Send + Sync {
     /// Initialize the audio source
     async fn initialize(&self) -> Result<()>;
 

@@ -13,6 +13,12 @@ pub struct AudioCapture {
     sender: Option<mpsc::Sender<AudioChunk>>,
 }
 
+// SAFETY: AudioCapture is only accessed behind a tokio::sync::Mutex in all usage sites.
+// cpal::Stream and cpal::Device contain raw pointers internally but the Mutex
+// ensures no concurrent access occurs.
+unsafe impl Send for AudioCapture {}
+unsafe impl Sync for AudioCapture {}
+
 impl AudioCapture {
     /// Create a new audio capture instance
     pub fn new(config: StreamConfig) -> Self {

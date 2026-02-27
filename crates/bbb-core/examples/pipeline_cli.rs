@@ -189,73 +189,67 @@ async fn main() {
     eprintln!("Listening... (Ctrl+C to stop)");
     eprintln!("---");
 
-    // Run everything inside a LocalSet (required because AudioSource is not Send)
-    let local = tokio::task::LocalSet::new();
-    local
-        .run_until(async {
-            // Start event consumer (must be inside LocalSet for spawn_local)
-            let pipeline_ref = pipeline.clone();
-            tokio::task::spawn_local(async move {
-                let mut events = pipeline_ref.events().await;
-                while let Some(event) = events.recv().await {
-                    match event {
-                        PipelineEvent::Translation(t) => {
-                            println!("[{}] {}", t.source_language.as_code(), t.original_text);
-                            println!("[{}] {}", t.target_language.as_code(), t.translated_text);
-                            println!(
-                                "    ({:.0}ms audio, {:.0}ms processing, {:.0}% confidence)",
-                                t.audio_duration_ms,
-                                t.processing_time_ms,
-                                t.confidence * 100.0
-                            );
-                            println!();
-                        }
-                        PipelineEvent::Transcription(t) => {
-                            eprintln!("  [transcribed] {}", t.text);
-                        }
-                        PipelineEvent::LanguageDetected(lang) => {
-                            eprintln!("  [detected language] {}", lang.display_name());
-                        }
-                        PipelineEvent::Error(e) => {
-                            eprintln!("  [ERROR] {}", e);
-                        }
-                        PipelineEvent::Started => {
-                            eprintln!("  [pipeline started]");
-                        }
-                        PipelineEvent::Stopped => {
-                            eprintln!("  [pipeline stopped]");
-                            break;
-                        }
-                        PipelineEvent::AudioOutput(audio) => {
-                            eprintln!(
-                                "  [TTS output] {}ms @ {}Hz",
-                                audio.duration_ms, audio.sample_rate
-                            );
-                        }
-                        PipelineEvent::PartialTranscription(t) => {
-                            eprint!("\r  [partial] {}...", t.text);
-                        }
-                        PipelineEvent::SpeechStarted { timestamp_ms } => {
-                            eprintln!("  [speech started at {}ms]", timestamp_ms);
-                        }
-                        PipelineEvent::SpeechEnded { timestamp_ms } => {
-                            eprintln!("  [speech ended at {}ms]", timestamp_ms);
-                        }
-                    }
+    // Start event consumer
+    let pipeline_ref = pipeline.clone();
+    tokio::spawn(async move {
+        let mut events = pipeline_ref.events().await;
+        while let Some(event) = events.recv().await {
+            match event {
+                PipelineEvent::Translation(t) => {
+                    println!("[{}] {}", t.source_language.as_code(), t.original_text);
+                    println!("[{}] {}", t.target_language.as_code(), t.translated_text);
+                    println!(
+                        "    ({:.0}ms audio, {:.0}ms processing, {:.0}% confidence)",
+                        t.audio_duration_ms,
+                        t.processing_time_ms,
+                        t.confidence * 100.0
+                    );
+                    println!();
                 }
-            });
+                PipelineEvent::Transcription(t) => {
+                    eprintln!("  [transcribed] {}", t.text);
+                }
+                PipelineEvent::LanguageDetected(lang) => {
+                    eprintln!("  [detected language] {}", lang.display_name());
+                }
+                PipelineEvent::Error(e) => {
+                    eprintln!("  [ERROR] {}", e);
+                }
+                PipelineEvent::Started => {
+                    eprintln!("  [pipeline started]");
+                }
+                PipelineEvent::Stopped => {
+                    eprintln!("  [pipeline stopped]");
+                    break;
+                }
+                PipelineEvent::AudioOutput(audio) => {
+                    eprintln!(
+                        "  [TTS output] {}ms @ {}Hz",
+                        audio.duration_ms, audio.sample_rate
+                    );
+                }
+                PipelineEvent::PartialTranscription(t) => {
+                    eprint!("\r  [partial] {}...", t.text);
+                }
+                PipelineEvent::SpeechStarted { timestamp_ms } => {
+                    eprintln!("  [speech started at {}ms]", timestamp_ms);
+                }
+                PipelineEvent::SpeechEnded { timestamp_ms } => {
+                    eprintln!("  [speech ended at {}ms]", timestamp_ms);
+                }
+            }
+        }
+    });
 
-            pipeline.start().await.expect("Failed to start pipeline");
+    pipeline.start().await.expect("Failed to start pipeline");
 
-            // Wait for Ctrl+C
-            tokio::signal::ctrl_c()
-                .await
-                .expect("Failed to listen for Ctrl+C");
+    // Wait for Ctrl+C
+    tokio::signal::ctrl_c()
+        .await
+        .expect("Failed to listen for Ctrl+C");
 
-            eprintln!("\nStopping...");
-            pipeline.stop().await.expect("Failed to stop pipeline");
-        })
-        .await;
+    eprintln!("\nStopping...");
+    pipeline.stop().await.expect("Failed to stop pipeline");
 }
 
 fn make_local_transcriber(cli: &CliArgs) -> Arc<dyn bbb_transcribe::Transcriber> {
