@@ -5,7 +5,7 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Headless CLI for blah..blah..blah real-time voice translation"
+description = "Headless CLI for blah-blah-blah real-time voice translation"
 
 [[bin]]
 name = "bbb"

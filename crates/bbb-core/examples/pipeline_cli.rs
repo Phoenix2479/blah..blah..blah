@@ -122,7 +122,7 @@ async fn main() {
 
     let cli = parse_args();
 
-    eprintln!("=== blah..blah..blah Pipeline CLI ===");
+    eprintln!("=== blah-blah-blah Pipeline CLI ===");
     eprintln!(
         "Source: {} | Target: {} | Mode: {}",
         cli.source_lang.display_name(),

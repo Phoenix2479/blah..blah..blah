@@ -1,6 +1,6 @@
 # 🧪 Beta Testing Guide
 
-Welcome to the blah..blah..blah beta program! Thank you for helping us test.
+Welcome to the blah-blah-blah beta program! Thank you for helping us test.
 
 ## What's in the Beta?
 
@@ -60,7 +60,7 @@ Should work automatically with PipeWire or PulseAudio.
 ## Feedback
 
 ### Report Bugs
-- GitHub Issues: https://github.com/Phoenix2479/blah..blah..blah/issues
+- GitHub Issues: https://github.com/Phoenix2479/blah-blah-blah/issues
 - Include:
   - Your OS and version
   - Steps to reproduce
@@ -68,8 +68,8 @@ Should work automatically with PipeWire or PulseAudio.
   - Screenshots if applicable
 
 ### Request Features
-- GitHub Discussions: https://github.com/Phoenix2479/blah..blah..blah/discussions
-- Or join the [GitHub Discussions](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- GitHub Discussions: https://github.com/Phoenix2479/blah-blah-blah/discussions
+- Or join the [GitHub Discussions](https://github.com/Phoenix2479/blah-blah-blah/discussions)
 
 ## Privacy During Beta
 
@@ -97,7 +97,7 @@ These are OPTIONAL and make things more convenient:
 
 1. Check the troubleshooting section below
 2. Read the full docs in `/docs`
-3. Ask in [GitHub Discussions](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+3. Ask in [GitHub Discussions](https://github.com/Phoenix2479/blah-blah-blah/discussions)
 4. Open a GitHub issue
 
 ## Troubleshooting
@@ -127,4 +127,4 @@ These are OPTIONAL and make things more convenient:
 
 Your feedback helps make real-time translation accessible to everyone. 
 
-**- The blah..blah..blah team** 💙
+**- The blah-blah-blah team** 💙

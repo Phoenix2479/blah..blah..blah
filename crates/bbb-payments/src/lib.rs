@@ -1,4 +1,4 @@
-//! Stripe payment integration for blah..blah..blah
+//! Stripe payment integration for blah-blah-blah
 //!
 //! This crate is feature-gated behind `payments`. When the feature is not enabled,
 //! the crate compiles as an empty shell so it doesn't block workspace builds.

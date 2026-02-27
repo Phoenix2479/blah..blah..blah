@@ -1,6 +1,6 @@
 //! # bbb-tts
 //!
-//! Text-to-speech for blah..blah..blah.
+//! Text-to-speech for blah-blah-blah.
 //!
 //! Supports local (Piper) and cloud (ElevenLabs) TTS.
 

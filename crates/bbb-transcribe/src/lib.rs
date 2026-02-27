@@ -1,7 +1,7 @@
 #![allow(clippy::items_after_test_module)]
 //! # bbb-transcribe
 //!
-//! Speech-to-text transcription for blah..blah..blah.
+//! Speech-to-text transcription for blah-blah-blah.
 //!
 //! Supports both local (Whisper) and cloud (OpenAI) transcription.
 

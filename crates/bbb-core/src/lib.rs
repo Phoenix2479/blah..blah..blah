@@ -1,6 +1,6 @@
 //! # bbb-core
 //!
-//! Core pipeline logic for blah..blah..blah voice translation system.
+//! Core pipeline logic for blah-blah-blah voice translation system.
 //!
 //! This crate provides the main translation pipeline that orchestrates
 //! audio capture, transcription, translation, and text-to-speech.

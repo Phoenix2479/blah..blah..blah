@@ -9,7 +9,7 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/Phoenix2479/blah..blah..blah.git
+git clone https://github.com/Phoenix2479/blah-blah-blah.git
 cd blah-blah-blah
 
 # Build all Rust crates

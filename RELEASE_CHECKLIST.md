@@ -23,7 +23,7 @@ make dmg
 ./scripts/build-dmg.sh
 ```
 
-**Output:** `releases/blah..blah..blah_0.1.0_x64.dmg`
+**Output:** `releases/blah-blah-blah_0.1.0_x64.dmg`
 
 ### Windows Installer
 ```bash
@@ -32,8 +32,8 @@ make app
 ```
 
 **Output:** 
-- `releases/blah..blah..blah_0.1.0_x64-setup.exe` (NSIS)
-- `releases/blah..blah..blah_0.1.0_x64.msi` (MSI)
+- `releases/blah-blah-blah_0.1.0_x64-setup.exe` (NSIS)
+- `releases/blah-blah-blah_0.1.0_x64.msi` (MSI)
 
 ### Linux Packages
 ```bash
@@ -42,9 +42,9 @@ make app
 ```
 
 **Output:**
-- `releases/blah..blah..blah_0.1.0_amd64.AppImage`
-- `releases/blah..blah..blah_0.1.0_amd64.deb`
-- `releases/blah..blah..blah-0.1.0-1.x86_64.rpm`
+- `releases/blah-blah-blah_0.1.0_amd64.AppImage`
+- `releases/blah-blah-blah_0.1.0_amd64.deb`
+- `releases/blah-blah-blah-0.1.0-1.x86_64.rpm`
 
 ### Browser Extensions
 ```bash

@@ -192,7 +192,7 @@ pub fn setup_instructions() -> String {
          4. Select 'Create Multi-Output Device'\n\
          5. Check both your speakers/headphones AND 'BlackHole 2ch'\n\
          6. Right-click the Multi-Output Device and select 'Use This Device For Sound Output'\n\
-         7. In blah..blah..blah, select 'BlackHole 2ch' as the input device\n\n\
+         7. In blah-blah-blah, select 'BlackHole 2ch' as the input device\n\n\
          Option 2: Download BlackHole directly\n\
          -------------------------------------\n\
          Visit: https://existential.audio/blackhole/\n\

@@ -304,6 +304,6 @@ chore: Update dependencies
 ## Getting Help
 
 - Open an issue on GitHub
-- Join the [GitHub Discussions](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- Join the [GitHub Discussions](https://github.com/Phoenix2479/blah-blah-blah/discussions)
 - Check existing documentation
 - Search closed issues

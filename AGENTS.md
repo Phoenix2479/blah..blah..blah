@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**blah..blah..blah** is a universal real-time voice translation system built with Rust, Tauri, and Svelte.
+**blah-blah-blah** is a universal real-time voice translation system built with Rust, Tauri, and Svelte.
 
 Core philosophy: "We translate. You choose how."
 

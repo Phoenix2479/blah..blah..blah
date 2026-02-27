@@ -1,4 +1,4 @@
-//! Configuration management for blah..blah..blah
+//! Configuration management for blah-blah-blah
 
 use bbb_types::{BufferMode, Language, OutputMode, SubscriptionTier};
 use serde::{Deserialize, Serialize};

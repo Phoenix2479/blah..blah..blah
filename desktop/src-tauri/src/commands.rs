@@ -525,7 +525,7 @@ pub async fn open_overlay(app_handle: tauri::AppHandle) -> Result<(), String> {
         "overlay",
         WindowUrl::App("overlay.html".into()),
     )
-    .title("blah..blah..blah Subtitles")
+    .title("blah-blah-blah Subtitles")
     .inner_size(600.0, 120.0)
     .min_inner_size(300.0, 60.0)
     .always_on_top(true)

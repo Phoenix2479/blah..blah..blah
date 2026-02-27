@@ -1,6 +1,6 @@
 //! Core types for the translation pipeline
 //!
-//! This crate provides the fundamental types used across the blah..blah..blah system,
+//! This crate provides the fundamental types used across the blah-blah-blah system,
 //! including language codes, buffer modes, subscription tiers, and translation data structures.
 //!
 //! # Example

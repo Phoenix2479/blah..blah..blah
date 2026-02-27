@@ -12,7 +12,7 @@ use tracing::{error, info};
 #[derive(Parser)]
 #[command(
     name = "bbb",
-    about = "blah..blah..blah — Real-time voice translation CLI",
+    about = "blah-blah-blah — Real-time voice translation CLI",
     version,
     after_help = "Examples:\n  \
         bbb translate --from auto --to es              # Mic -> Spanish (stdout)\n  \

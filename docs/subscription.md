@@ -2,7 +2,7 @@
 
 ## Overview
 
-The subscription system for blah..blah..blah is designed to be simple, transparent, and user-friendly. Users can:
+The subscription system for blah-blah-blah is designed to be simple, transparent, and user-friendly. Users can:
 
 - Use local models for free (completely offline)
 - Upgrade to Pro for cloud API integration

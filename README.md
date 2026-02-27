@@ -1,9 +1,9 @@
-# blah..blah..blah 🎙️
+# blah-blah-blah 🎙️
 
 > **Real-time voice translation that works on any audio source.**
 
 [![License: MIT/Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue.svg)](LICENSE-MIT)
-[![CI](https://github.com/Phoenix2479/blah..blah..blah/actions/workflows/ci.yml/badge.svg)](https://github.com/Phoenix2479/blah..blah..blah/actions)
+[![CI](https://github.com/Phoenix2479/blah-blah-blah/actions/workflows/ci.yml/badge.svg)](https://github.com/Phoenix2479/blah-blah-blah/actions)
 [![Beta](https://img.shields.io/badge/status-beta-orange.svg)](docs/BETA_TESTING.md)
 
 ---
@@ -120,7 +120,7 @@ Audio Source → [Transcribe] → [Translate] → [Output]
 
 ```bash
 # Clone
-git clone https://github.com/Phoenix2479/blah..blah..blah.git
+git clone https://github.com/Phoenix2479/blah-blah-blah.git
 cd blah-blah-blah
 
 # Build all Rust crates
@@ -155,9 +155,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/development.md](docs/developmen
 
 We're in beta and welcome contributions of all kinds:
 
-- [Report bugs](https://github.com/Phoenix2479/blah..blah..blah/issues)
-- [Request features](https://github.com/Phoenix2479/blah..blah..blah/discussions)
-- [Join the discussion](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- [Report bugs](https://github.com/Phoenix2479/blah-blah-blah/issues)
+- [Request features](https://github.com/Phoenix2479/blah-blah-blah/discussions)
+- [Join the discussion](https://github.com/Phoenix2479/blah-blah-blah/discussions)
 - [Beta Testing Guide](docs/BETA_TESTING.md)
 
 ## License

@@ -1,6 +1,6 @@
 # Documentation
 
-Welcome to the blah..blah..blah documentation!
+Welcome to the blah-blah-blah documentation!
 
 ## Quick Links
 
@@ -15,14 +15,14 @@ Welcome to the blah..blah..blah documentation!
 ### Users
 
 Download the latest release:
-- [Desktop App](https://github.com/Phoenix2479/blah..blah..blah/releases)
+- [Desktop App](https://github.com/Phoenix2479/blah-blah-blah/releases)
 - [Chrome Extension](https://chrome.google.com/webstore/...)
 - [Firefox Extension](https://addons.mozilla.org/...)
 
 ### Developers
 
 ```bash
-git clone https://github.com/Phoenix2479/blah..blah..blah.git
+git clone https://github.com/Phoenix2479/blah-blah-blah.git
 cd blah-blah-blah
 
 # Build Rust core
@@ -44,8 +44,8 @@ cd extension && npm install && npm run dev
 
 ## Support
 
-- GitHub Issues: [github.com/Phoenix2479/blah..blah..blah/issues](https://github.com/Phoenix2479/blah..blah..blah/issues)
-- Discussions: [github.com/Phoenix2479/blah..blah..blah/discussions](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- GitHub Issues: [github.com/Phoenix2479/blah-blah-blah/issues](https://github.com/Phoenix2479/blah-blah-blah/issues)
+- Discussions: [github.com/Phoenix2479/blah-blah-blah/discussions](https://github.com/Phoenix2479/blah-blah-blah/discussions)
 
 ## License
 

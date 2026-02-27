@@ -2,7 +2,7 @@
 
 ## System Overview
 
-blah..blah..blah consists of three main components:
+blah-blah-blah consists of three main components:
 
 1. **Core Library** (Rust) - Shared logic for audio processing, transcription, translation, and TTS
 2. **Desktop App** (Tauri + Svelte) - System audio capture and main interface

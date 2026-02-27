@@ -1,6 +1,6 @@
 //! # bbb-translate
 //!
-//! Text translation for blah..blah..blah.
+//! Text translation for blah-blah-blah.
 //!
 //! Supports local (NLLB) and cloud (DeepL, OpenAI) translation.
 

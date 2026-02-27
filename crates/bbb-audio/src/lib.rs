@@ -1,6 +1,6 @@
 //! # bbb-audio
 //!
-//! Audio capture abstraction for blah..blah..blah.
+//! Audio capture abstraction for blah-blah-blah.
 //!
 //! Provides unified interface for capturing audio from different sources:
 //! - System audio (loopback)

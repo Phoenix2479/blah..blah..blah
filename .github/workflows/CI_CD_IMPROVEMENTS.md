@@ -1,7 +1,7 @@
 # CI/CD Workflow Improvements Summary
 
 ## Overview
-This document summarizes the improvements made to the GitHub Actions workflows for the blah..blah..blah project.
+This document summarizes the improvements made to the GitHub Actions workflows for the blah-blah-blah project.
 
 ## Issues Fixed
 

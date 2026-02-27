@@ -1,4 +1,4 @@
-# Project Status - blah..blah..blah 🎙️
+# Project Status - blah-blah-blah 🎙️
 
 ## ✅ What's Complete
 

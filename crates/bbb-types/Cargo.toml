@@ -5,7 +5,7 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Core types for the blah..blah..blah translation system"
+description = "Core types for the blah-blah-blah translation system"
 
 [dependencies]
 # Serialization
