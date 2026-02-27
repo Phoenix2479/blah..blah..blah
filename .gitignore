@@ -83,3 +83,6 @@ releases/
 # Internal planning docs
 TODO.md
 STATUS_*.md
+CI_ISSUES_FIXED.md
+PROJECT_STATUS.md
+.claude/
