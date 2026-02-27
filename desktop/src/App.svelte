@@ -3,26 +3,37 @@
   import { invoke } from "@tauri-apps/api/tauri";
   import { listen, type UnlistenFn } from "@tauri-apps/api/event";
   import { ModeWatcher } from "mode-watcher";
-  import { Toaster } from "svelte-sonner";
-  import { toast } from "svelte-sonner";
-  import { Tabs, TabsContent, TabsList, TabsTrigger } from "$lib/components/ui/tabs";
-  import { ScrollArea } from "$lib/components/ui/scroll-area";
+  import { Toaster, toast } from "svelte-sonner";
   import Header from "./components/Header.svelte";
   import TranslationPanel from "./components/TranslationPanel.svelte";
   import ConversationPanel from "./components/ConversationPanel.svelte";
   import SettingsPanel from "./components/SettingsPanel.svelte";
-  import SubscriptionPanel from "./components/SubscriptionPanel.svelte";
   import ModelManager from "./components/ModelManager.svelte";
   import StatusBar from "./components/StatusBar.svelte";
+  import WelcomeScreen from "./components/WelcomeScreen.svelte";
   import { appState } from "./stores/app";
   import { settings } from "./stores/settings";
   import { translations } from "./stores/translations";
   import type { AppConfig, Translation } from "./types";
-  import { Languages, Settings, Crown, Mic, HardDrive, MessageSquare } from "lucide-svelte";
+  import {
+    Mic,
+    MessageSquare,
+    HardDrive,
+    Settings,
+    Sparkles,
+  } from "lucide-svelte";
 
-  let currentTab = "translate";
+  let currentView = "translate";
   let isRecording = false;
   let unlisteners: UnlistenFn[] = [];
+  let showWelcome = false;
+
+  const navItems = [
+    { id: "translate", label: "Translate", icon: Mic },
+    { id: "conversation", label: "Converse", icon: MessageSquare },
+    { id: "models", label: "Models", icon: HardDrive },
+    { id: "settings", label: "Settings", icon: Settings },
+  ];
 
   onMount(async () => {
     await initializeApp();
@@ -34,19 +45,12 @@
 
   async function initializeApp() {
     try {
-      // Load config from backend
       const config = await invoke<AppConfig>("load_config");
       settings.updateSettings(config);
 
-      // Load subscription
       const sub = await invoke<any>("get_subscription");
       appState.setSubscription(sub);
 
-      // Load API key status
-      const keys = await invoke<any[]>("get_api_key_status");
-      // API keys are displayed in SettingsPanel
-
-      // Listen for real-time translation events from backend
       const unTranslation = await listen<Translation>("translation", (event) => {
         translations.addTranslation(event.payload);
       });
@@ -57,11 +61,6 @@
       });
       unlisteners.push(unLanguage);
 
-      const unPartial = await listen<any>("partial-transcription", (event) => {
-        // Partial transcriptions are handled by TranslationPanel
-      });
-      unlisteners.push(unPartial);
-
       const unError = await listen<string>("pipeline-error", (event) => {
         toast.error("Pipeline Error", { description: event.payload });
       });
@@ -71,6 +70,7 @@
     } catch (err) {
       console.error("Failed to initialize app:", err);
       appState.setStatus({ type: "error", message: String(err) });
+      showWelcome = true;
     }
   }
 
@@ -104,91 +104,76 @@
   function handleTranslationUpdate(event: CustomEvent<Translation>) {
     translations.addTranslation(event.detail);
   }
+
+  function dismissWelcome() {
+    showWelcome = false;
+  }
 </script>
 
 <ModeWatcher />
-<Toaster position="bottom-right" />
+<Toaster position="bottom-right" richColors />
 
-<div class="min-h-screen bg-background text-foreground">
-  <div class="flex flex-col h-screen max-w-5xl mx-auto border-x">
-    <!-- Header -->
-    <Header />
+<div class="h-screen flex flex-col bg-background text-foreground overflow-hidden">
+  <Header />
 
-    <!-- Main Content -->
-    <Tabs bind:value={currentTab} class="flex-1 flex flex-col overflow-hidden">
-      <TabsList class="mx-4 mt-4 grid w-auto grid-cols-5">
-        <TabsTrigger value="translate" class="gap-2">
-          <Mic class="h-4 w-4" />
-          Translate
-        </TabsTrigger>
-        <TabsTrigger value="conversation" class="gap-2">
-          <MessageSquare class="h-4 w-4" />
-          Converse
-        </TabsTrigger>
-        <TabsTrigger value="models" class="gap-2">
-          <HardDrive class="h-4 w-4" />
-          Models
-        </TabsTrigger>
-        <TabsTrigger value="settings" class="gap-2">
-          <Settings class="h-4 w-4" />
-          Settings
-        </TabsTrigger>
-        <TabsTrigger value="subscription" class="gap-2">
-          <Crown class="h-4 w-4" />
-          <span class="hidden sm:inline">Sub</span>
-          {#if $appState.subscription.tier !== 'free'}
-            <span class="ml-1 text-[10px] bg-primary text-primary-foreground px-1.5 py-0.5 rounded-full">
-              PRO
-            </span>
-          {/if}
-        </TabsTrigger>
-      </TabsList>
+  {#if showWelcome}
+    <WelcomeScreen on:dismiss={dismissWelcome} />
+  {:else}
+    <div class="flex flex-1 overflow-hidden">
+      <!-- Sidebar -->
+      <nav class="w-56 border-r bg-card/50 backdrop-blur-sm flex flex-col py-4 px-3 shrink-0">
+        <div class="space-y-1">
+          {#each navItems as item}
+            <button
+              class="sidebar-item w-full {currentView === item.id ? 'active' : ''}"
+              on:click={() => (currentView = item.id)}
+            >
+              <svelte:component this={item.icon} class="h-4 w-4 sidebar-icon" />
+              {item.label}
+            </button>
+          {/each}
+        </div>
 
-      <div class="flex-1 overflow-hidden p-4">
-        <TabsContent value="translate" class="h-full mt-0">
-          <TranslationPanel
-            {isRecording}
-            translations={$translations}
-            on:startRecording={handleStartRecording}
-            on:stopRecording={handleStopRecording}
-            on:newTranslation={handleTranslationUpdate}
-          />
-        </TabsContent>
+        <div class="mt-auto pt-4 border-t">
+          <div class="px-3 py-2">
+            <div class="flex items-center gap-2 text-xs text-muted-foreground">
+              <Sparkles class="h-3 w-3" />
+              <span>v0.1.0 Beta</span>
+            </div>
+            <p class="text-[10px] text-muted-foreground/60 mt-1">All features free during beta</p>
+          </div>
+        </div>
+      </nav>
 
-        <TabsContent value="conversation" class="h-full mt-0">
-          <ConversationPanel />
-        </TabsContent>
-
-        <TabsContent value="models" class="h-full mt-0">
-          <ScrollArea class="h-full pr-4">
+      <!-- Main Content -->
+      <main class="flex-1 overflow-y-auto p-6">
+        <div class="page-transition max-w-4xl mx-auto">
+          {#if currentView === "translate"}
+            <TranslationPanel
+              {isRecording}
+              translations={$translations}
+              on:startRecording={handleStartRecording}
+              on:stopRecording={handleStopRecording}
+              on:newTranslation={handleTranslationUpdate}
+            />
+          {:else if currentView === "conversation"}
+            <ConversationPanel />
+          {:else if currentView === "models"}
             <ModelManager />
-          </ScrollArea>
-        </TabsContent>
-
-        <TabsContent value="settings" class="h-full mt-0">
-          <ScrollArea class="h-full pr-4">
+          {:else if currentView === "settings"}
             <SettingsPanel
               settings={$settings}
               on:save={(e) => settings.updateSettings(e.detail)}
             />
-          </ScrollArea>
-        </TabsContent>
+          {/if}
+        </div>
+      </main>
+    </div>
+  {/if}
 
-        <TabsContent value="subscription" class="h-full mt-0">
-          <ScrollArea class="h-full pr-4">
-            <SubscriptionPanel
-              subscription={$appState.subscription}
-            />
-          </ScrollArea>
-        </TabsContent>
-      </div>
-    </Tabs>
-
-    <!-- Status Bar -->
-    <StatusBar
-      status={$appState.status}
-      {isRecording}
-      language={$appState.detectedLanguage}
-    />
-  </div>
+  <StatusBar
+    status={$appState.status}
+    {isRecording}
+    language={$appState.detectedLanguage}
+  />
 </div>
