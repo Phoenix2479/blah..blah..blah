@@ -8,18 +8,26 @@
   import { Separator } from "$lib/components/ui/separator";
   import { Badge } from "$lib/components/ui/badge";
   import { toast } from "svelte-sonner";
+  import { invoke } from "@tauri-apps/api/tauri";
+  import { onMount } from "svelte";
   import type { AppConfig, ApiKeyInfo } from "../types";
-  import { 
-    Mic, 
-    Languages, 
-    Volume2, 
-    Monitor, 
-    Key, 
-    Save, 
+  import {
+    Mic,
+    Languages,
+    Volume2,
+    Monitor,
+    Key,
+    Save,
     Info,
     X,
-    Check
+    Check,
+    Cpu,
+    Puzzle,
+    Download,
+    Accessibility,
+    Gauge
   } from "lucide-svelte";
+  import type { GpuStatus, PluginInfo } from "../types";
 
   export let settings: AppConfig;
 
@@ -33,27 +41,54 @@
 
   let newApiKeys: Record<string, string> = {};
   let showBetaNotice = true;
+  let gpuStatus: GpuStatus | null = null;
+  let plugins: PluginInfo[] = [];
 
-  function saveSettings() {
-    dispatch("save", settings);
-    toast.success("Settings saved", {
-      description: "Your preferences have been updated successfully.",
-    });
+  onMount(async () => {
+    try {
+      apiKeys = await invoke<ApiKeyInfo[]>("get_api_key_status");
+    } catch (err) {
+      console.error("Failed to load API key status:", err);
+    }
+    try {
+      gpuStatus = await invoke<GpuStatus>("detect_gpu");
+    } catch (err) {
+      console.error("Failed to detect GPU:", err);
+    }
+    try {
+      plugins = await invoke<PluginInfo[]>("list_plugins");
+    } catch (err) {
+      console.error("Failed to list plugins:", err);
+    }
+  });
+
+  async function saveSettings() {
+    try {
+      await invoke("save_config", { newConfig: settings });
+      dispatch("save", settings);
+      toast.success("Settings saved", {
+        description: "Your preferences have been updated successfully.",
+      });
+    } catch (err) {
+      toast.error("Failed to save settings", { description: String(err) });
+    }
   }
 
-  function saveApiKey(keyType: string) {
+  async function saveApiKey(keyType: string) {
     const key = newApiKeys[keyType];
-    if (key) {
+    if (!key) return;
+
+    try {
+      await invoke("set_api_key", { keyType, apiKey: key });
+      // Refresh key status from backend
+      apiKeys = await invoke<ApiKeyInfo[]>("get_api_key_status");
+      newApiKeys[keyType] = "";
       const keyInfo = apiKeys.find(k => k.key_type === keyType);
-      if (keyInfo) {
-        keyInfo.is_set = true;
-        keyInfo.key_preview = "..." + key.slice(-4);
-        apiKeys = [...apiKeys];
-        newApiKeys[keyType] = "";
-        toast.success(`${keyInfo.display_name} API key saved`, {
-          description: "Your key is stored securely on your device.",
-        });
-      }
+      toast.success(`${keyInfo?.display_name || keyType} API key saved`, {
+        description: "Your key is stored securely on your device.",
+      });
+    } catch (err) {
+      toast.error("Failed to save API key", { description: String(err) });
     }
   }
 </script>
@@ -245,6 +280,191 @@
           </div>
         </div>
       {/each}
+    </CardContent>
+  </Card>
+
+  <!-- GPU Acceleration -->
+  <Card>
+    <CardHeader>
+      <CardTitle class="flex items-center gap-2">
+        <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+          <Cpu class="h-4 w-4 text-primary" />
+        </div>
+        GPU Acceleration
+      </CardTitle>
+      <CardDescription>Hardware acceleration for faster inference</CardDescription>
+    </CardHeader>
+    <CardContent class="space-y-4">
+      {#if gpuStatus}
+        <div class="flex items-center justify-between">
+          <span class="text-sm">Recommended Provider</span>
+          <Badge variant="default">{gpuStatus.recommended_provider.toUpperCase()}</Badge>
+        </div>
+        {#if gpuStatus.gpu_name}
+          <div class="flex items-center justify-between">
+            <span class="text-sm">GPU</span>
+            <span class="text-sm text-muted-foreground">{gpuStatus.gpu_name}</span>
+          </div>
+        {/if}
+        <div class="flex flex-wrap gap-2">
+          {#each gpuStatus.available_providers as provider}
+            <Badge variant="outline">{provider.toUpperCase()}</Badge>
+          {/each}
+        </div>
+      {:else}
+        <p class="text-sm text-muted-foreground">Detecting GPU capabilities...</p>
+      {/if}
+    </CardContent>
+  </Card>
+
+  <!-- Model Quality -->
+  <Card>
+    <CardHeader>
+      <CardTitle class="flex items-center gap-2">
+        <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+          <Gauge class="h-4 w-4 text-primary" />
+        </div>
+        Model Quality
+      </CardTitle>
+      <CardDescription>Trade-off between speed and accuracy</CardDescription>
+    </CardHeader>
+    <CardContent class="space-y-4">
+      <div class="space-y-2">
+        <Label>Quality vs Speed</Label>
+        <Select>
+          <SelectTrigger>
+            <SelectValue placeholder="Select preference" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="speed">Speed (INT8 quantized, smaller models)</SelectItem>
+            <SelectItem value="balanced">Balanced (FP16 where available)</SelectItem>
+            <SelectItem value="quality">Quality (FP32, full precision models)</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </CardContent>
+  </Card>
+
+  <!-- Plugins -->
+  <Card>
+    <CardHeader>
+      <CardTitle class="flex items-center gap-2">
+        <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+          <Puzzle class="h-4 w-4 text-primary" />
+        </div>
+        Plugins
+        <Badge variant="outline" class="ml-2">{plugins.length} available</Badge>
+      </CardTitle>
+      <CardDescription>Extend functionality with plugins</CardDescription>
+    </CardHeader>
+    <CardContent class="space-y-3">
+      {#each plugins as plugin}
+        <div class="flex items-center justify-between rounded-lg border p-3">
+          <div>
+            <p class="text-sm font-medium">{plugin.name}</p>
+            <p class="text-xs text-muted-foreground">{plugin.description}</p>
+          </div>
+          <Switch checked={plugin.is_enabled} />
+        </div>
+      {/each}
+    </CardContent>
+  </Card>
+
+  <!-- Export -->
+  <Card>
+    <CardHeader>
+      <CardTitle class="flex items-center gap-2">
+        <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+          <Download class="h-4 w-4 text-primary" />
+        </div>
+        Export
+      </CardTitle>
+      <CardDescription>Export translations to files or stream over WebSocket</CardDescription>
+    </CardHeader>
+    <CardContent class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="space-y-0.5">
+          <Label>SRT subtitles</Label>
+          <p class="text-sm text-muted-foreground">Export to SRT subtitle file</p>
+        </div>
+        <Switch />
+      </div>
+      <Separator />
+      <div class="flex items-center justify-between">
+        <div class="space-y-0.5">
+          <Label>WebVTT subtitles</Label>
+          <p class="text-sm text-muted-foreground">Export to WebVTT format</p>
+        </div>
+        <Switch />
+      </div>
+      <Separator />
+      <div class="flex items-center justify-between">
+        <div class="space-y-0.5">
+          <Label>WebSocket stream</Label>
+          <p class="text-sm text-muted-foreground">Stream translations on ws://localhost:9090</p>
+        </div>
+        <Switch />
+      </div>
+    </CardContent>
+  </Card>
+
+  <!-- Accessibility -->
+  <Card>
+    <CardHeader>
+      <CardTitle class="flex items-center gap-2">
+        <div class="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
+          <Accessibility class="h-4 w-4 text-primary" />
+        </div>
+        Accessibility
+      </CardTitle>
+      <CardDescription>Visual and input accessibility options</CardDescription>
+    </CardHeader>
+    <CardContent class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="space-y-0.5">
+          <Label>High contrast</Label>
+          <p class="text-sm text-muted-foreground">Enhanced contrast for visibility</p>
+        </div>
+        <Switch />
+      </div>
+      <Separator />
+      <div class="flex items-center justify-between">
+        <div class="space-y-0.5">
+          <Label>Large text</Label>
+          <p class="text-sm text-muted-foreground">Increase text size</p>
+        </div>
+        <Switch />
+      </div>
+      <Separator />
+      <div class="flex items-center justify-between">
+        <div class="space-y-0.5">
+          <Label>Deaf/HoH mode</Label>
+          <p class="text-sm text-muted-foreground">Visual cues for audio events</p>
+        </div>
+        <Switch />
+      </div>
+      <Separator />
+      <div class="space-y-2">
+        <Label>Keyboard shortcuts</Label>
+        <div class="space-y-1 text-sm" role="list" aria-label="Keyboard shortcuts">
+          <div class="flex justify-between" role="listitem">
+            <span>Toggle recording</span>
+            <Badge variant="secondary" class="font-mono text-xs">Ctrl+Shift+R</Badge>
+          </div>
+          <div class="flex justify-between" role="listitem">
+            <span>Toggle mute</span>
+            <Badge variant="secondary" class="font-mono text-xs">Ctrl+Shift+M</Badge>
+          </div>
+          <div class="flex justify-between" role="listitem">
+            <span>Swap languages</span>
+            <Badge variant="secondary" class="font-mono text-xs">Ctrl+Shift+L</Badge>
+          </div>
+          <div class="flex justify-between" role="listitem">
+            <span>Open settings</span>
+            <Badge variant="secondary" class="font-mono text-xs">Ctrl+,</Badge>
+          </div>
+        </div>
+      </div>
     </CardContent>
   </Card>
 

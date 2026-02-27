@@ -57,6 +57,17 @@ async fn main() -> anyhow::Result<()> {
 
     tauri::Builder::default()
         .manage(app_state)
+        .setup(|app| {
+            // Pass the app handle to the pipeline manager so it can emit events
+            let state = app.state::<AppState>();
+            let handle = app.handle();
+            let pipeline_state = state.pipeline.clone();
+            tauri::async_runtime::spawn(async move {
+                let mut pm = pipeline_state.lock().await;
+                pm.set_app_handle(handle);
+            });
+            Ok(())
+        })
         .system_tray(system_tray)
         .on_system_tray_event(|app, event| match event {
             SystemTrayEvent::LeftClick {
@@ -64,21 +75,49 @@ async fn main() -> anyhow::Result<()> {
                 size: _,
                 ..
             } => {
-                let window = app.get_window("main").unwrap();
-                window.show().unwrap();
-                window.set_focus().unwrap();
+                if let Some(window) = app.get_window("main") {
+                    let _ = window.show();
+                    let _ = window.set_focus();
+                }
             }
             SystemTrayEvent::MenuItemClick { id, .. } => match id.as_str() {
                 "show" => {
-                    let window = app.get_window("main").unwrap();
-                    window.show().unwrap();
-                    window.set_focus().unwrap();
+                    if let Some(window) = app.get_window("main") {
+                        let _ = window.show();
+                        let _ = window.set_focus();
+                    }
                 }
                 "start" => {
-                    // Start recording
+                    let state = app.state::<AppState>();
+                    let pipeline = state.pipeline.clone();
+                    let config = state.config.clone();
+                    let tray_handle = app.tray_handle();
+                    tauri::async_runtime::spawn(async move {
+                        let cfg = config.lock().await;
+                        let source = cfg.transcription.source_language.clone();
+                        let target = cfg.translation.target_language.clone();
+                        let can_cloud = cfg.can_use_cloud();
+                        drop(cfg);
+                        let mut pm = pipeline.lock().await;
+                        if let Err(e) = pm.start(source, target, can_cloud).await {
+                            tracing::error!("Tray start failed: {}", e);
+                        } else {
+                            let _ = tray_handle.get_item("start").set_title("▶ Recording...");
+                        }
+                    });
                 }
                 "stop" => {
-                    // Stop recording
+                    let state = app.state::<AppState>();
+                    let pipeline = state.pipeline.clone();
+                    let tray_handle = app.tray_handle();
+                    tauri::async_runtime::spawn(async move {
+                        let mut pm = pipeline.lock().await;
+                        if let Err(e) = pm.stop().await {
+                            tracing::error!("Tray stop failed: {}", e);
+                        } else {
+                            let _ = tray_handle.get_item("start").set_title("▶ Start Recording");
+                        }
+                    });
                 }
                 "quit" => {
                     std::process::exit(0);
@@ -115,6 +154,30 @@ async fn main() -> anyhow::Result<()> {
             // Translation commands
             get_translations,
             clear_translations,
+            // Model management commands
+            list_models,
+            download_model,
+            delete_model,
+            // Conversation commands
+            start_conversation,
+            stop_conversation,
+            // GPU commands
+            detect_gpu,
+            get_gpu_status,
+            // Accessibility commands
+            register_shortcuts,
+            toggle_pipeline,
+            // Plugin commands
+            list_plugins,
+            enable_plugin,
+            disable_plugin,
+            // Export commands
+            start_export,
+            stop_export,
+            // Overlay commands
+            open_overlay,
+            close_overlay,
+            move_overlay,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

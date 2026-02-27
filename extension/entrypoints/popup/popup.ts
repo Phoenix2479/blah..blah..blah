@@ -39,10 +39,12 @@ export default definePopup({
       isRecording = recording ?? false;
       updateUI();
 
-      // Listen for translation updates
-      browser.runtime.onMessage.addListener((message: TranslationMessage) => {
-        if (message.type === 'TRANSLATION_UPDATE' && message.text) {
-          previewText.textContent = message.text;
+      // Listen for translation updates from background
+      browser.runtime.onMessage.addListener((message: any) => {
+        if (message.type === 'TRANSLATION' && message.translatedText) {
+          previewText.textContent = message.translatedText;
+        } else if (message.type === 'ERROR') {
+          previewText.textContent = `Error: ${message.error}`;
         }
       });
     }
@@ -54,10 +56,11 @@ export default definePopup({
       isRecording = !isRecording;
       await browser.storage.local.set({ isRecording });
 
-      // Notify content script
+      // Send to background script (NOT content script)
       try {
-        await browser.tabs.sendMessage(currentTabId, {
+        await browser.runtime.sendMessage({
           type: isRecording ? 'START_RECORDING' : 'STOP_RECORDING',
+          tabId: currentTabId,
           settings: {
             sourceLang: sourceLangSelect.value,
             targetLang: targetLangSelect.value,
@@ -66,7 +69,10 @@ export default definePopup({
           },
         });
       } catch (e) {
-        console.error('[bbb] Failed to send message to content script:', e);
+        console.error('[bbb] Failed to send message to background:', e);
+        // Revert state on failure
+        isRecording = !isRecording;
+        await browser.storage.local.set({ isRecording });
       }
 
       updateUI();

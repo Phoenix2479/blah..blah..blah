@@ -1,0 +1,22 @@
+# Default owners for everything
+* @Phoenix2479
+
+# Rust core crates
+/crates/bbb-core/ @Phoenix2479
+/crates/bbb-audio/ @Phoenix2479
+/crates/bbb-transcribe/ @Phoenix2479
+/crates/bbb-translate/ @Phoenix2479
+/crates/bbb-tts/ @Phoenix2479
+/crates/bbb-models/ @Phoenix2479
+/crates/bbb-config/ @Phoenix2479
+/crates/bbb-payments/ @Phoenix2479
+/crates/bbb-native-host/ @Phoenix2479
+
+# Desktop app
+/desktop/ @Phoenix2479
+
+# Browser extension
+/extension/ @Phoenix2479
+
+# CI/CD
+/.github/ @Phoenix2479

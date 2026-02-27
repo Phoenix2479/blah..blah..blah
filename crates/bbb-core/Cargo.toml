@@ -24,6 +24,26 @@ bbb-transcribe = { workspace = true }
 bbb-translate = { workspace = true }
 bbb-tts = { workspace = true }
 
+# Optional plugin runtime
+wasmtime = { workspace = true, optional = true }
+tokio-tungstenite = { workspace = true, optional = true }
+async-trait = { workspace = true }
+bbb-config = { workspace = true }
+
+[features]
+default = ["local-ai", "plugins", "websocket"]
+local-ai = ["vad", "bbb-translate/onnx", "bbb-transcribe/onnx-whisper"]
+vad = ["bbb-audio/vad"]
+plugins = []
+wasm-plugins = ["plugins", "wasmtime"]
+websocket = ["plugins", "tokio-tungstenite"]
+cuda = []
+coreml = []
+directml = []
+
 [dev-dependencies]
 tokio-test = { workspace = true }
 mockall = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+tempfile = { workspace = true }
+wat = "1.0"

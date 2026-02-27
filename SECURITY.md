@@ -20,7 +20,7 @@ please report it responsibly.
 **Please do not open a public issue for security vulnerabilities.**
 
 Instead, please email security reports to:
-**security@blahblahblah.dev** (placeholder - update with actual email)
+**reddishfirebird@gmail.com**
 
 Please include:
 - Description of the vulnerability

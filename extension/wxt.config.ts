@@ -12,6 +12,8 @@ export default defineConfig({
       'storage',
       'tabCapture',
       'offscreen',
+      'nativeMessaging',
+      'scripting',
     ],
     host_permissions: [
       '<all_urls>',

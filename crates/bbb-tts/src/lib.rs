@@ -43,7 +43,7 @@ pub enum Error {
 pub type Result<T> = std::result::Result<T, Error>;
 
 /// Synthesized audio output
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct SynthesizedAudio {
     /// Raw PCM samples
     pub samples: Vec<f32>,
@@ -221,4 +221,65 @@ pub fn play_audio(audio: &SynthesizedAudio) -> Result<()> {
     std::thread::sleep(std::time::Duration::from_millis(audio.duration_ms));
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_synthesized_audio_creation() {
+        let audio = SynthesizedAudio {
+            samples: vec![0.1, 0.2, 0.3],
+            sample_rate: 22050,
+            duration_ms: 100,
+        };
+        assert_eq!(audio.samples.len(), 3);
+        assert_eq!(audio.sample_rate, 22050);
+    }
+
+    #[test]
+    fn test_tts_voice_creation() {
+        let voice = TtsVoice {
+            id: "test-voice".to_string(),
+            name: "Test Voice".to_string(),
+            languages: vec!["en".to_string()],
+            gender: Some(Gender::Female),
+            is_local: true,
+        };
+        assert_eq!(voice.id, "test-voice");
+        assert_eq!(voice.gender, Some(Gender::Female));
+        assert!(voice.is_local);
+    }
+
+    #[test]
+    fn test_gender_equality() {
+        assert_eq!(Gender::Male, Gender::Male);
+        assert_ne!(Gender::Male, Gender::Female);
+        assert_ne!(Gender::Neutral, Gender::Male);
+    }
+
+    #[test]
+    fn test_tts_options_default() {
+        let opts = TtsOptions::default();
+        assert_eq!(opts.speed, 1.0);
+        assert_eq!(opts.pitch, 1.0);
+        assert_eq!(opts.volume, 1.0);
+    }
+
+    #[test]
+    fn test_tts_voice_serialization() {
+        let voice = TtsVoice {
+            id: "v1".to_string(),
+            name: "Voice One".to_string(),
+            languages: vec!["en".to_string(), "fr".to_string()],
+            gender: Some(Gender::Neutral),
+            is_local: false,
+        };
+        let json = serde_json::to_string(&voice).unwrap();
+        let deserialized: TtsVoice = serde_json::from_str(&json).unwrap();
+        assert_eq!(deserialized.id, "v1");
+        assert_eq!(deserialized.languages.len(), 2);
+        assert_eq!(deserialized.gender, Some(Gender::Neutral));
+    }
 }

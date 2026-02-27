@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2021"
 authors = ["blah..blah..blah Contributors"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/yourusername/blah-blah-blah"
+repository = "https://github.com/Phoenix2479/blah..blah..blah"
 homepage = "https://blahblahblah.dev"
 rust-version = "1.75"
 
@@ -34,6 +34,18 @@ async-trait = "0.1"
 cpal = "0.15"
 hound = "3.5"
 rubato = "0.14"
+symphonia = { version = "0.5", features = ["mp3"] }
+
+# ONNX Runtime for local ML inference
+ort = { version = "2.0.0-rc.11", default-features = false, features = ["std", "ndarray", "load-dynamic"] }
+tokenizers = { version = "0.20", default-features = false, features = ["onig"] }
+ndarray = "0.16"
+
+# WASM plugin runtime (optional)
+wasmtime = "18"
+
+# WebSocket
+tokio-tungstenite = "0.21"
 
 # File system
 tempfile = "3.8"
@@ -64,6 +76,7 @@ uuid = { version = "1.6", features = ["v4", "serde"] }
 # Testing
 tokio-test = "0.4"
 mockall = "0.12"
+criterion = { version = "0.5", features = ["html_reports"] }
 
 # Internal crates
 bbb-types = { path = "crates/bbb-types" }

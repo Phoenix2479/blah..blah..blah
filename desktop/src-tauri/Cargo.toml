@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Universal real-time voice translation - Desktop App"
 authors = ["blah..blah..blah Contributors"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/yourusername/blah-blah-blah"
+repository = "https://github.com/Phoenix2479/blah..blah..blah"
 edition = "2021"
 
 [build-dependencies]

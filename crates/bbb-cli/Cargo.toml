@@ -1,0 +1,30 @@
+[package]
+name = "bbb-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Headless CLI for blah..blah..blah real-time voice translation"
+
+[[bin]]
+name = "bbb"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+
+bbb-types = { workspace = true }
+bbb-audio = { workspace = true }
+bbb-transcribe = { workspace = true }
+bbb-translate = { workspace = true }
+bbb-tts = { workspace = true }
+bbb-models = { workspace = true }
+bbb-config = { workspace = true }
+
+clap = { version = "4", features = ["derive"] }

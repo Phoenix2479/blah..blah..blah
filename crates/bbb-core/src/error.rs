@@ -43,4 +43,49 @@ pub enum Error {
 
     #[error("Channel closed")]
     ChannelClosed,
+
+    #[error("Plugin error in '{plugin}': {message}")]
+    Plugin { plugin: String, message: String },
+
+    #[error("GPU error: {0}")]
+    Gpu(String),
+
+    #[error("Export error: {0}")]
+    Export(String),
+
+    #[error("Streaming error: {0}")]
+    Streaming(String),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_error_display() {
+        let e = Error::Config("bad value".to_string());
+        assert_eq!(e.to_string(), "Configuration error: bad value");
+    }
+
+    #[test]
+    fn test_error_already_running() {
+        let e = Error::AlreadyRunning;
+        assert_eq!(e.to_string(), "Pipeline already running");
+    }
+
+    #[test]
+    fn test_error_subscription_required() {
+        let e = Error::SubscriptionRequired("Cloud APIs".to_string());
+        assert!(e.to_string().contains("Cloud APIs"));
+    }
+
+    #[test]
+    fn test_error_invalid_language_pair() {
+        let e = Error::InvalidLanguagePair {
+            from: "en".to_string(),
+            to: "xx".to_string(),
+        };
+        assert!(e.to_string().contains("en"));
+        assert!(e.to_string().contains("xx"));
+    }
 }

@@ -100,3 +100,60 @@
 .recording-pulse {
   animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* ── High Contrast Mode ────────────────── */
+.high-contrast {
+  --background: 0 0% 0%;
+  --foreground: 0 0% 100%;
+  --card: 0 0% 5%;
+  --card-foreground: 0 0% 100%;
+  --primary: 60 100% 50%;
+  --primary-foreground: 0 0% 0%;
+  --secondary: 0 0% 15%;
+  --secondary-foreground: 0 0% 100%;
+  --muted: 0 0% 15%;
+  --muted-foreground: 0 0% 70%;
+  --border: 0 0% 30%;
+  --input: 0 0% 30%;
+}
+
+.high-contrast * {
+  border-color: hsl(0 0% 50%) !important;
+}
+
+/* ── Large Text Mode ────────────────── */
+.large-text {
+  font-size: 1.25rem;
+}
+
+.large-text .text-sm {
+  font-size: 1rem;
+}
+
+.large-text .text-xs {
+  font-size: 0.875rem;
+}
+
+.large-text .text-lg {
+  font-size: 1.5rem;
+}
+
+/* ── Font Scale ────────────────── */
+:root {
+  --font-scale: 1;
+}
+
+html {
+  font-size: calc(16px * var(--font-scale, 1));
+}
+
+/* ── Partial transcription styling ────────────────── */
+.partial-text {
+  opacity: 0.7;
+  animation: pulse-text 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-text {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.9; }
+}

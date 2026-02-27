@@ -15,7 +15,10 @@ use std::fmt;
 use thiserror::Error;
 
 pub mod capture;
+pub mod platform;
 pub mod sources;
+#[cfg(feature = "vad")]
+pub mod vad;
 
 pub use capture::AudioCapture;
 pub use sources::{FileSource, MicrophoneSource, SystemAudioSource};
@@ -40,6 +43,12 @@ pub enum Error {
 
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
+
+    #[error("VAD initialization error: {0}")]
+    VadInit(String),
+
+    #[error("VAD processing error: {0}")]
+    VadProcess(String),
 }
 
 /// Result type for audio operations
@@ -235,5 +244,138 @@ impl Default for StreamConfig {
             format: AudioFormat::F32,
             buffer_size: 1024,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn make_chunk(samples: Vec<f32>, rate: u32, channels: u16) -> AudioChunk {
+        AudioChunk::new(samples, rate, channels)
+    }
+
+    #[test]
+    fn test_audio_chunk_new_duration() {
+        let chunk = make_chunk(vec![0.0; 16000], 16000, 1);
+        assert_eq!(chunk.duration_ms, 1000); // 1 second
+    }
+
+    #[test]
+    fn test_audio_chunk_stereo_duration() {
+        // 32000 samples at 16kHz stereo = 1 second
+        let chunk = make_chunk(vec![0.0; 32000], 16000, 2);
+        assert_eq!(chunk.duration_ms, 1000);
+    }
+
+    #[test]
+    fn test_to_mono_passthrough() {
+        let chunk = make_chunk(vec![0.5, -0.5, 0.3], 16000, 1);
+        let mono = chunk.to_mono();
+        assert_eq!(mono.channels, 1);
+        assert_eq!(mono.samples.len(), 3);
+    }
+
+    #[test]
+    fn test_to_mono_stereo() {
+        // Stereo: [L0, R0, L1, R1] -> mono: [(L0+R0)/2, (L1+R1)/2]
+        let chunk = make_chunk(vec![1.0, 0.0, 0.0, 1.0], 16000, 2);
+        let mono = chunk.to_mono();
+        assert_eq!(mono.channels, 1);
+        assert_eq!(mono.samples.len(), 2);
+        assert!((mono.samples[0] - 0.5).abs() < 1e-6);
+        assert!((mono.samples[1] - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_is_silent_true() {
+        let chunk = make_chunk(vec![0.001, -0.001, 0.0005], 16000, 1);
+        assert!(chunk.is_silent(0.01));
+    }
+
+    #[test]
+    fn test_is_silent_false() {
+        let chunk = make_chunk(vec![0.5, -0.3, 0.1], 16000, 1);
+        assert!(!chunk.is_silent(0.01));
+    }
+
+    #[test]
+    fn test_rms_silence() {
+        let chunk = make_chunk(vec![0.0; 100], 16000, 1);
+        assert_eq!(chunk.rms(), 0.0);
+    }
+
+    #[test]
+    fn test_rms_constant() {
+        let chunk = make_chunk(vec![0.5; 100], 16000, 1);
+        assert!((chunk.rms() - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_rms_empty() {
+        let chunk = make_chunk(vec![], 16000, 1);
+        assert_eq!(chunk.rms(), 0.0);
+    }
+
+    #[test]
+    fn test_resample_same_rate() {
+        let chunk = make_chunk(vec![0.1, 0.2, 0.3], 16000, 1);
+        let resampled = chunk.resample(16000).unwrap();
+        assert_eq!(resampled.sample_rate, 16000);
+        assert_eq!(resampled.samples.len(), 3);
+    }
+
+    #[test]
+    fn test_resample_sine_wave() {
+        // Generate a 440Hz sine wave at 44100Hz, resample to 16000Hz
+        let sample_rate = 44100;
+        let freq = 440.0;
+        let duration_samples = sample_rate; // 1 second
+        let samples: Vec<f32> = (0..duration_samples)
+            .map(|i| (2.0 * std::f32::consts::PI * freq * i as f32 / sample_rate as f32).sin())
+            .collect();
+
+        let chunk = make_chunk(samples, sample_rate, 1);
+        let resampled = chunk.resample(16000).unwrap();
+        assert_eq!(resampled.sample_rate, 16000);
+        // Resampled should have roughly 16000/44100 * original_len samples
+        let expected_len = (16000.0 / 44100.0 * duration_samples as f64) as usize;
+        let diff = (resampled.samples.len() as i64 - expected_len as i64).unsigned_abs();
+        assert!(
+            diff < 100,
+            "Expected ~{} samples, got {}",
+            expected_len,
+            resampled.samples.len()
+        );
+    }
+
+    #[test]
+    fn test_audio_format_size() {
+        assert_eq!(AudioFormat::F32.size_bytes(), 4);
+        assert_eq!(AudioFormat::I16.size_bytes(), 2);
+        assert_eq!(AudioFormat::I24.size_bytes(), 3);
+        assert_eq!(AudioFormat::I32.size_bytes(), 4);
+    }
+
+    #[test]
+    fn test_stream_config_default() {
+        let config = StreamConfig::default();
+        assert_eq!(config.sample_rate, 16000);
+        assert_eq!(config.channels, 1);
+        assert_eq!(config.format, AudioFormat::F32);
+    }
+
+    #[test]
+    fn test_audio_device_display() {
+        let dev = AudioDevice {
+            id: "test".to_string(),
+            name: "My Mic".to_string(),
+            description: None,
+            is_input: true,
+            is_output: false,
+            sample_rates: vec![44100],
+            default_sample_rate: 44100,
+        };
+        assert_eq!(format!("{}", dev), "My Mic [Input]");
     }
 }

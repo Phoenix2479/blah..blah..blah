@@ -2,7 +2,6 @@
 /target
 **/target/
 **/*.rs.bk
-Cargo.lock
 
 # Node
 node_modules/
@@ -80,3 +79,7 @@ releases/
 # Secrets
 *.pem
 *.key
+
+# Internal planning docs
+TODO.md
+STATUS_*.md

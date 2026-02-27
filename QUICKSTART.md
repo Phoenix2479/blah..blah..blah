@@ -4,7 +4,7 @@
 
 ### Option 1: Download Pre-built Release (Easiest)
 
-1. Go to [Releases](https://github.com/yourusername/blah-blah-blah/releases)
+1. Go to [Releases](https://github.com/Phoenix2479/blah..blah..blah/releases)
 2. Download for your platform:
    - **macOS**: `blah..blah..blah_0.1.0_x64.dmg`
    - **Windows**: `blah..blah..blah_0.1.0_x64-setup.exe`
@@ -20,7 +20,7 @@
 **One-command setup:**
 ```bash
 # Clone
-git clone https://github.com/yourusername/blah-blah-blah.git
+git clone https://github.com/Phoenix2479/blah..blah..blah.git
 cd blah-blah-blah
 
 # Setup (installs dependencies)
@@ -52,7 +52,7 @@ This is a beta release! Please help us improve:
 
 - 🐛 [Report bugs](../../issues/new?template=bug_report.md)
 - 💡 [Request features](../../discussions)
-- 💬 [Join Discord](https://discord.gg/your-invite)
+- 💬 [Join the discussion](https://github.com/Phoenix2479/blah..blah..blah/discussions)
 
 ## 📚 Documentation
 

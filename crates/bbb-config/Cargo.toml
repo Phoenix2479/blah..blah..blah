@@ -19,3 +19,6 @@ chrono = { workspace = true }
 
 # Internal dependencies
 bbb-types = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

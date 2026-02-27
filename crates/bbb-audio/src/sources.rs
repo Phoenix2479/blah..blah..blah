@@ -2,6 +2,7 @@
 
 use crate::{AudioChunk, AudioDevice, AudioSource, Error, Result};
 use async_trait::async_trait;
+use cpal::traits::DeviceTrait;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use tokio::sync::mpsc;
@@ -35,8 +36,24 @@ impl Default for SystemAudioSource {
 #[async_trait(?Send)]
 impl AudioSource for SystemAudioSource {
     async fn initialize(&self) -> Result<()> {
-        // Platform-specific initialization would go here
-        // For now, we'll use the default input device as a placeholder
+        // Try to find a loopback device for the current platform
+        match super::platform::find_loopback_device() {
+            Ok(Some(device)) => {
+                if let Ok(name) = device.name() {
+                    tracing::info!("System audio: using loopback device '{}'", name);
+                    *self.device_id.borrow_mut() = Some(name);
+                }
+            }
+            Ok(None) => {
+                tracing::warn!(
+                    "No loopback device found. {}",
+                    super::platform::get_setup_instructions()
+                );
+            }
+            Err(e) => {
+                tracing::warn!("Failed to detect loopback device: {}", e);
+            }
+        }
         Ok(())
     }
 
@@ -74,11 +91,10 @@ impl AudioSource for SystemAudioSource {
     }
 
     async fn list_devices(&self) -> Result<Vec<AudioDevice>> {
-        // System audio capture typically uses loopback devices
-        // On macOS: BlackHole or similar virtual audio devices
-        // On Windows: Stereo Mix or WASAPI loopback
-        // On Linux: PulseAudio/PipeWire monitor sources
-        super::capture::AudioCapture::list_input_devices()
+        // Return platform-specific loopback devices + regular input devices
+        let mut devices = super::platform::get_loopback_devices().unwrap_or_default();
+        devices.extend(super::capture::AudioCapture::list_input_devices()?);
+        Ok(devices)
     }
 
     async fn select_device(&self, device_id: &str) -> Result<()> {

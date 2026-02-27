@@ -1,4 +1,5 @@
-import { writable } from "svelte/store";
+import { writable, get } from "svelte/store";
+import { invoke } from "@tauri-apps/api/tauri";
 import type { AppConfig, AudioSettings, TranslationSettings, TtsSettings } from "../types";
 
 const defaultSettings: AppConfig = {
@@ -71,13 +72,21 @@ function createSettingsStore() {
       update((settings) => ({ ...settings, tts: { ...settings.tts, ...tts } })),
     reset: () => set(defaultSettings),
     loadFromBackend: async () => {
-      // This would call the Tauri command to load settings
-      // For now, we'll just use defaults
-      console.log("Loading settings from backend...");
+      try {
+        const config = await invoke<AppConfig>("load_config");
+        set(config);
+      } catch (err) {
+        console.error("Failed to load settings:", err);
+      }
     },
-    saveToBackend: async (settings: AppConfig) => {
-      // This would call the Tauri command to save settings
-      console.log("Saving settings to backend...", settings);
+    saveToBackend: async () => {
+      try {
+        const current = get({ subscribe });
+        await invoke("save_config", { newConfig: current });
+      } catch (err) {
+        console.error("Failed to save settings:", err);
+        throw err;
+      }
     },
   };
 }

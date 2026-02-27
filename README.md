@@ -34,21 +34,18 @@
 2. **Click the icon** on any video/audio page
 3. **Select languages** and start translation
 
-## 🎥 Demo
-
-[Video demo coming soon]
-
 ## 📋 Features
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Local Transcription (Whisper) | ✅ Ready | Works offline |
-| Local Translation (NLLB) | ✅ Ready | 200 languages |
-| Local TTS (Piper) | ✅ Ready | Multiple voices |
-| Cloud APIs (OpenAI, DeepL) | ✅ Ready | Optional, bring your own keys |
-| Desktop App | ✅ Ready | macOS, Windows, Linux |
-| Browser Extension | ✅ Ready | Chrome, Firefox |
-| System Audio Capture | ⚠️ Beta | Needs setup on some systems |
+| Local Transcription (Whisper) | ✅ Working | Via whisper-cli subprocess; ONNX path available with `onnx-whisper` feature |
+| Local Translation (NLLB) | ⚠️ Stubbed | Mock translation without `onnx` feature; real ONNX inference code ready |
+| Local TTS (Piper) | ⚠️ Stubbed | Piper integration scaffolded, not yet wired |
+| Cloud APIs (OpenAI, DeepL) | ✅ Working | Bring your own API keys |
+| ElevenLabs TTS | ✅ Working | MP3 decoding via symphonia |
+| Desktop App | ⚠️ Alpha | UI wired to backend, needs model downloads for real use |
+| Browser Extension | ⚠️ Alpha | Native messaging host + cloud fallback implemented |
+| System Audio Capture | ⚠️ Platform-dependent | macOS: needs BlackHole; Windows: WASAPI; Linux: PulseAudio monitor |
 
 ## 🏗️ Architecture
 
@@ -70,7 +67,7 @@ Audio Source → [Transcribe] → [Translate] → [Output]
 
 ```bash
 # Clone
-git clone https://github.com/yourusername/blah-blah-blah.git
+git clone https://github.com/Phoenix2479/blah..blah..blah.git
 cd blah-blah-blah
 
 # Build Rust core
@@ -98,9 +95,9 @@ See [docs/development.md](docs/development.md) for details.
 
 We're currently in beta! Help us improve:
 
-- 🐛 [Report bugs](https://github.com/yourusername/blah-blah-blah/issues)
-- 💡 [Request features](https://github.com/yourusername/blah-blah-blah/discussions)
-- 💬 [Join Discord](https://discord.gg/your-invite)
+- 🐛 [Report bugs](https://github.com/Phoenix2479/blah..blah..blah/issues)
+- 💡 [Request features](https://github.com/Phoenix2479/blah..blah..blah/discussions)
+- 💬 [Join the discussion](https://github.com/Phoenix2479/blah..blah..blah/discussions)
 
 **[Beta Testing Guide →](docs/BETA_TESTING.md)**
 
@@ -122,6 +119,6 @@ You can choose whichever you prefer.
 
 ---
 
-Made with 💙 by the blah..blah..blah team
+Made with 💙 by Dinki
 
 **[⬆ Back to Top](#blahblahblah-)**

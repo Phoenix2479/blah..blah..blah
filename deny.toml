@@ -170,13 +170,11 @@ deny = [
 # List of features to allow/deny
 # Each entry the name of a crate and a version range. If version is
 # not specified, all versions will be matched.
-[[bans.features]]
-name = "crate_name"
-# Features to not allow
-features = ["feature_name"]
-# If true, the allowed features must exactly match the enabled feature set. If
-# false, additional features are allowed. Defaults to false.
-exact = true
+# [[bans.features]]
+# name = "crate_name"
+# features = ["feature_name"]
+# exact = true
+
 # List of crates to skip
 # skip = [
 #     { crate = "crate_name@0.1.0", reason = "you can specify a reason for skipping here" },

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtitles</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      background: transparent;
+      overflow: hidden;
+      height: 100%;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    #overlay {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.75);
+      border-radius: 12px;
+      padding: 12px 20px;
+      cursor: grab;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #overlay:active { cursor: grabbing; }
+    .subtitle-text {
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 20px;
+      font-weight: 500;
+      text-align: center;
+      line-height: 1.4;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.2s ease;
+    }
+    .original-text {
+      color: rgba(255,255,255,0.55);
+      font-size: 14px;
+      font-weight: 400;
+      margin-top: 4px;
+    }
+    .idle {
+      color: rgba(255,255,255,0.35);
+      font-style: italic;
+      font-size: 14px;
+    }
+    .close-btn {
+      position: absolute;
+      top: 4px;
+      right: 8px;
+      color: rgba(255,255,255,0.3);
+      background: none;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .close-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <button class="close-btn" id="close-btn" title="Close overlay">&times;</button>
+    <div class="subtitle-text" id="translated">
+      <span class="idle">Waiting for translation...</span>
+    </div>
+    <div class="subtitle-text original-text" id="original"></div>
+  </div>
+  <script type="module">
+    const { listen } = window.__TAURI__.event;
+    const { invoke } = window.__TAURI__.tauri;
+    const { appWindow } = window.__TAURI__.window;
+
+    const translatedEl = document.getElementById('translated');
+    const originalEl = document.getElementById('original');
+
+    // Listen for translation events from the pipeline
+    listen('translation', (event) => {
+      const t = event.payload;
+      translatedEl.textContent = t.translated_text || '';
+      originalEl.textContent = t.original_text || '';
+    });
+
+    // Listen for conversation translations too
+    listen('conversation-translation', (event) => {
+      const t = event.payload;
+      translatedEl.textContent = t.translated_text || '';
+      originalEl.textContent = `[${t.speaker}] ${t.original_text || ''}`;
+    });
+
+    // Enable window dragging on the overlay div
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+
+    document.getElementById('overlay').addEventListener('mousedown', async (e) => {
+      if (e.target.id === 'close-btn') return;
+      isDragging = true;
+      dragStart = { x: e.screenX, y: e.screenY };
+      await appWindow.startDragging();
+    });
+
+    // Close button
+    document.getElementById('close-btn').addEventListener('click', () => {
+      invoke('close_overlay');
+    });
+  </script>
+</body>
+</html>

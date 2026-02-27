@@ -46,6 +46,11 @@ export interface AppConfig {
   tts: TtsSettings;
   ui: UiSettings;
   subscription: Subscription;
+  conversation?: ConversationSettings;
+  gpu?: GpuSettings;
+  accessibility?: AccessibilitySettings;
+  plugins?: PluginSettings;
+  export?: ExportSettings;
 }
 
 export interface GeneralSettings {
@@ -69,6 +74,8 @@ export interface TranscriptionSettings {
   use_openai: boolean;
   whisper_model: "tiny" | "base" | "small" | "medium" | "large";
   auto_detect_language: boolean;
+  use_vad?: boolean;
+  model_quality?: ModelQualityPreference;
 }
 
 export interface TranslationSettings {
@@ -78,6 +85,7 @@ export interface TranslationSettings {
   use_openai: boolean;
   buffer_mode: "realtime" | "balanced" | "accurate";
   show_original: boolean;
+  model_quality?: ModelQualityPreference;
 }
 
 export interface TtsSettings {
@@ -110,9 +118,91 @@ export interface ApiKeyInfo {
   key_preview: string | null;
 }
 
-export type AppStatus = 
+export type AppStatus =
   | { type: "idle" }
   | { type: "connecting" }
   | { type: "listening" }
   | { type: "processing" }
   | { type: "error"; message: string };
+
+// ── Conversation Mode Types ──────────────────────────────
+
+export interface ConversationTranslation {
+  speaker: "A" | "B";
+  original_text: string;
+  translated_text: string;
+  confidence: number;
+}
+
+export interface ConversationPartial {
+  speaker: "A" | "B";
+  text: string;
+}
+
+export interface SpeakerActivity {
+  speaker: "A" | "B";
+  is_speaking: boolean;
+}
+
+// ── GPU Types ──────────────────────────────
+
+export interface GpuStatus {
+  available_providers: string[];
+  recommended_provider: string;
+  gpu_name: string | null;
+  vram_mb: number | null;
+}
+
+// ── Plugin Types ──────────────────────────────
+
+export interface PluginInfo {
+  name: string;
+  version: string;
+  description: string;
+  is_enabled: boolean;
+  is_builtin: boolean;
+}
+
+// ── Extended Config Types ──────────────────────────────
+
+export interface ConversationSettings {
+  speaker_a_device: string | null;
+  speaker_b_device: string | null;
+  language_a: string;
+  language_b: string;
+  use_vad: boolean;
+}
+
+export interface GpuSettings {
+  enabled: boolean;
+  preferred_provider: string;
+}
+
+export interface AccessibilitySettings {
+  high_contrast: boolean;
+  large_text: boolean;
+  deaf_hoh_mode: boolean;
+  font_scale: number;
+  shortcuts: ShortcutBinding[];
+}
+
+export interface ShortcutBinding {
+  action: string;
+  keys: string;
+  description: string;
+}
+
+export interface PluginSettings {
+  enabled_plugins: string[];
+  plugin_dirs: string[];
+}
+
+export interface ExportSettings {
+  srt_enabled: boolean;
+  srt_output_dir: string | null;
+  webvtt_enabled: boolean;
+  websocket_enabled: boolean;
+  websocket_port: number;
+}
+
+export type ModelQualityPreference = "speed" | "balanced" | "quality";

@@ -60,7 +60,7 @@ Should work automatically with PipeWire or PulseAudio.
 ## Feedback
 
 ### Report Bugs
-- GitHub Issues: https://github.com/yourusername/blah-blah-blah/issues
+- GitHub Issues: https://github.com/Phoenix2479/blah..blah..blah/issues
 - Include:
   - Your OS and version
   - Steps to reproduce
@@ -68,8 +68,8 @@ Should work automatically with PipeWire or PulseAudio.
   - Screenshots if applicable
 
 ### Request Features
-- GitHub Discussions: https://github.com/yourusername/blah-blah-blah/discussions
-- Or join our Discord (link in README)
+- GitHub Discussions: https://github.com/Phoenix2479/blah..blah..blah/discussions
+- Or join the [GitHub Discussions](https://github.com/Phoenix2479/blah..blah..blah/discussions)
 
 ## Privacy During Beta
 
@@ -97,7 +97,7 @@ These are OPTIONAL and make things more convenient:
 
 1. Check the troubleshooting section below
 2. Read the full docs in `/docs`
-3. Ask in Discord
+3. Ask in [GitHub Discussions](https://github.com/Phoenix2479/blah..blah..blah/discussions)
 4. Open a GitHub issue
 
 ## Troubleshooting

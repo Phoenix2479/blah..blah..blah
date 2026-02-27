@@ -10,9 +10,20 @@
   import { Separator } from "$lib/components/ui/separator";
   import { LANGUAGES } from "../types";
   import type { Translation } from "../types";
-  import { Mic, Square, Languages, Gauge, Eye, CheckCircle2, AlertCircle, Clock, MessageCircle } from "lucide-svelte";
+  import { invoke } from "@tauri-apps/api/tauri";
+  import { Mic, Square, Languages, Gauge, Eye, CheckCircle2, AlertCircle, Clock, MessageCircle, PictureInPicture2 } from "lucide-svelte";
 
   export let isRecording: boolean;
+  let overlayOpen = false;
+
+  async function toggleOverlay() {
+    if (overlayOpen) {
+      await invoke("close_overlay");
+    } else {
+      await invoke("open_overlay");
+    }
+    overlayOpen = !overlayOpen;
+  }
   export let translations: { items: Translation[] };
 
   const dispatch = createEventDispatcher();
@@ -122,26 +133,36 @@
         </div>
       </div>
 
-      <!-- Record Button -->
-      <Button
-        on:click={toggleRecording}
-        size="lg"
-        class="w-full text-lg font-semibold transition-all"
-        variant={isRecording ? "destructive" : "default"}
-      >
-        {#if isRecording}
-          <Square class="h-5 w-5 mr-2 fill-current" />
-          Stop Recording
-        {:else}
-          <Mic class="h-5 w-5 mr-2" />
-          Start Recording
-        {/if}
-      </Button>
+      <!-- Record & Overlay Buttons -->
+      <div class="flex gap-2">
+        <Button
+          on:click={toggleRecording}
+          size="lg"
+          class="flex-1 text-lg font-semibold transition-all"
+          variant={isRecording ? "destructive" : "default"}
+        >
+          {#if isRecording}
+            <Square class="h-5 w-5 mr-2 fill-current" />
+            Stop Recording
+          {:else}
+            <Mic class="h-5 w-5 mr-2" />
+            Start Recording
+          {/if}
+        </Button>
+        <Button
+          on:click={toggleOverlay}
+          size="lg"
+          variant={overlayOpen ? "secondary" : "outline"}
+          title={overlayOpen ? "Close floating subtitles" : "Open floating subtitles"}
+        >
+          <PictureInPicture2 class="h-5 w-5" />
+        </Button>
+      </div>
     </CardContent>
   </Card>
 
   <!-- Translations -->
-  <Card class="flex-1 flex flex-col overflow-hidden">
+  <Card class="flex-1 flex flex-col overflow-hidden" role="region" aria-label="Translation results">
     <CardHeader class="pb-3">
       <CardTitle class="text-lg flex items-center gap-2">
         <MessageCircle class="h-5 w-5" />
@@ -155,6 +176,7 @@
     <CardContent class="flex-1 p-0">
       <ScrollArea class="h-full">
         <div class="p-4 space-y-4">
+          <div aria-live="polite" aria-atomic="false">
           {#if translations.items.length === 0}
             <div class="flex flex-col items-center justify-center py-12 text-muted-foreground">
               <div class="h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4">
@@ -206,6 +228,7 @@
               </Card>
             {/each}
           {/if}
+          </div>
         </div>
       </ScrollArea>
     </CardContent>

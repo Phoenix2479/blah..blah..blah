@@ -1,69 +1,63 @@
-//! Windows-specific audio capture
+//! Windows system audio capture via WASAPI loopback
+//!
+//! On Windows, cpal supports WASAPI which can capture audio from output devices
+//! using the loopback flag. We enumerate output devices and open them as
+//! loopback capture sources.
 
-use crate::{AudioChunk, AudioDevice, AudioSource, Error, Result};
-use async_trait::async_trait;
-use std::sync::Arc;
-use tokio::sync::Mutex;
+use crate::{AudioDevice, Error, Result};
+use cpal::traits::{DeviceTrait, HostTrait};
 
-pub struct WindowsAudioSource {
-    device_id: Arc<Mutex<Option<String>>>,
-    is_capturing: Arc<Mutex<bool>>,
+/// Find a loopback-capable device on Windows
+///
+/// On Windows with WASAPI, any output device can be used for loopback capture.
+/// We return the default output device.
+pub fn find_loopback_device() -> Result<Option<cpal::Device>> {
+    let host = cpal::default_host();
+
+    // On Windows, the default output device supports loopback
+    match host.default_output_device() {
+        Some(device) => {
+            if let Ok(name) = device.name() {
+                tracing::info!("Found Windows loopback device: {}", name);
+            }
+            Ok(Some(device))
+        }
+        None => Ok(None),
+    }
 }
 
-impl WindowsAudioSource {
-    pub fn new() -> Self {
-        Self {
-            device_id: Arc::new(Mutex::new(None)),
-            is_capturing: Arc::new(Mutex::new(false)),
+/// List available loopback devices (all output devices on Windows)
+pub fn get_loopback_devices() -> Result<Vec<AudioDevice>> {
+    let host = cpal::default_host();
+    let devices = host
+        .output_devices()
+        .map_err(|e| Error::InitializationFailed(e.to_string()))?;
+
+    let mut result = Vec::new();
+    for device in devices {
+        if let Ok(name) = device.name() {
+            let default_rate = device
+                .default_output_config()
+                .map(|c| c.sample_rate().0)
+                .unwrap_or(48000);
+
+            result.push(AudioDevice {
+                id: name.clone(),
+                name: format!("{} (Loopback)", name),
+                description: Some("WASAPI loopback capture".to_string()),
+                is_input: false,
+                is_output: true,
+                sample_rates: vec![44100, 48000],
+                default_sample_rate: default_rate,
+            });
         }
     }
 
-    pub fn get_devices() -> Result<Vec<AudioDevice>> {
-        Ok(vec![
-            AudioDevice {
-                id: "stereo-mix".to_string(),
-                name: "Stereo Mix".to_string(),
-                description: Some("System audio loopback".to_string()),
-                is_input: true,
-                is_output: false,
-                sample_rates: vec![44100, 48000],
-                default_sample_rate: 48000,
-            },
-        ])
-    }
-}
-
-impl Default for WindowsAudioSource {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-#[async_trait]
-impl AudioSource for WindowsAudioSource {
-    async fn initialize(&self) -> Result<()> {
-        Ok(())
-    }
-
-    async fn capture(&self) -> Result<AudioChunk> {
-        Ok(AudioChunk::new(vec![0.0f32; 1600], 16000, 1))
-    }
-
-    async fn stop(&self) -> Result<()> {
-        *self.is_capturing.lock().await = false;
-        Ok(())
-    }
-
-    async fn list_devices(&self) -> Result<Vec<AudioDevice>> {
-        Self::get_devices()
-    }
-
-    async fn select_device(&self, device_id: &str) -> Result<()> {
-        *self.device_id.lock().await = Some(device_id.to_string());
-        Ok(())
-    }
+    Ok(result)
 }
 
 pub fn setup_instructions() -> String {
-    "Windows: Enable 'Stereo Mix' in recording devices".to_string()
+    "Windows: WASAPI loopback capture is used automatically.\n\
+     No additional setup required."
+        .to_string()
 }

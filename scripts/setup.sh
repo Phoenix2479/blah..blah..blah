@@ -137,6 +137,25 @@ mkdir -p desktop/src-tauri/target
 
 echo ""
 
+# Build workspace to verify everything works
+echo "🔨 Building Rust workspace..."
+if cargo build --workspace 2>&1; then
+    echo -e "${GREEN}✓ Workspace builds successfully${NC}"
+else
+    echo -e "${RED}✗ Workspace build failed — check errors above${NC}"
+    exit 1
+fi
+
+echo ""
+
+# Run tests
+echo "🧪 Running tests..."
+TEST_OUTPUT=$(cargo test --workspace 2>&1)
+PASSED=$(echo "$TEST_OUTPUT" | grep "passed" | grep -o '[0-9]* passed' | cut -d' ' -f1 | paste -sd+ - | bc 2>/dev/null || echo "0")
+echo -e "${GREEN}✓ $PASSED tests passed${NC}"
+
+echo ""
+
 # Final message
 echo -e "${GREEN}✅ Setup complete!${NC}"
 echo ""

@@ -14,7 +14,7 @@
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/yourusername/blah-blah-blah.git
+git clone https://github.com/Phoenix2479/blah..blah..blah.git
 cd blah-blah-blah
 
 # 2. Build the DMG

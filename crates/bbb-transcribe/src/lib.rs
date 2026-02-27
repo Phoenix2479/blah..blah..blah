@@ -1,3 +1,4 @@
+#![allow(clippy::items_after_test_module)]
 //! # bbb-transcribe
 //!
 //! Speech-to-text transcription for blah..blah..blah.
@@ -11,9 +12,13 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub mod local;
+#[cfg(feature = "onnx-whisper")]
+pub mod onnx;
 pub mod openai;
 
-pub use local::WhisperTranscriber;
+pub use local::{StubTranscriber, WhisperTranscriber};
+#[cfg(feature = "onnx-whisper")]
+pub use onnx::OnnxWhisperTranscriber;
 pub use openai::OpenAiTranscriber;
 
 /// Errors that can occur during transcription
@@ -127,6 +132,75 @@ impl Default for TranscriptionOptions {
             initial_prompt: None,
             temperature: 0.0,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bbb_audio::AudioChunk;
+
+    #[test]
+    fn test_transcription_new() {
+        let t = Transcription::new("hello".to_string(), Language::En);
+        assert_eq!(t.text, "hello");
+        assert_eq!(t.language, Language::En);
+        assert_eq!(t.confidence, 1.0);
+        assert!(t.words.is_empty());
+    }
+
+    #[test]
+    fn test_transcription_is_empty() {
+        let t = Transcription::new("".to_string(), Language::En);
+        assert!(t.is_empty());
+
+        let t2 = Transcription::new("  ".to_string(), Language::En);
+        assert!(t2.is_empty());
+
+        let t3 = Transcription::new("hello".to_string(), Language::En);
+        assert!(!t3.is_empty());
+    }
+
+    #[test]
+    fn test_audio_to_wav_roundtrip() {
+        let samples = vec![0.0f32, 0.5, -0.5, 0.25, -0.25];
+        let chunk = AudioChunk::new(samples.clone(), 16000, 1);
+        let wav_bytes = audio_to_wav(&chunk).unwrap();
+
+        // WAV header is 44 bytes, then 2 bytes per sample (16-bit)
+        assert!(wav_bytes.len() >= 44 + samples.len() * 2);
+
+        // Verify it starts with RIFF header
+        assert_eq!(&wav_bytes[0..4], b"RIFF");
+        assert_eq!(&wav_bytes[8..12], b"WAVE");
+    }
+
+    #[test]
+    fn test_audio_to_wav_empty() {
+        let chunk = AudioChunk::new(vec![], 16000, 1);
+        let wav_bytes = audio_to_wav(&chunk).unwrap();
+        // Should still produce a valid WAV header
+        assert!(wav_bytes.len() >= 44);
+    }
+
+    #[tokio::test]
+    async fn test_stub_transcriber() {
+        let stub = StubTranscriber::new("test output".to_string(), Language::Es);
+        assert!(stub.is_ready().await);
+        assert_eq!(stub.language(), Some(Language::Es));
+
+        let chunk = AudioChunk::new(vec![0.0; 1600], 16000, 1);
+        let result = stub.transcribe(&chunk).await.unwrap();
+        assert_eq!(result.text, "test output");
+        assert_eq!(result.language, Language::Es);
+    }
+
+    #[test]
+    fn test_transcription_options_default() {
+        let opts = TranscriptionOptions::default();
+        assert_eq!(opts.language, None);
+        assert!(!opts.word_timestamps);
+        assert_eq!(opts.temperature, 0.0);
     }
 }
 

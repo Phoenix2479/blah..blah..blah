@@ -19,6 +19,7 @@ async-trait = { workspace = true }
 # Audio playback
 cpal = { workspace = true }
 hound = { workspace = true }
+symphonia = { workspace = true }
 
 # Local TTS dependencies
 tempfile = { workspace = true }

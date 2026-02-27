@@ -1,0 +1,28 @@
+[package]
+name = "bbb-native-host"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "bbb-native-host"
+path = "src/main.rs"
+
+[dependencies]
+# Workspace dependencies
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+
+# Internal crates
+bbb-types = { workspace = true }
+bbb-audio = { workspace = true }
+bbb-transcribe = { workspace = true }
+bbb-translate = { workspace = true }
+bbb-config = { workspace = true }

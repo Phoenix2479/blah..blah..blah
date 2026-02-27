@@ -1,12 +1,61 @@
 //! Local Whisper transcription using whisper.cpp
 
-use crate::{Error, Result, Transcriber, Transcription};
+use crate::{Error, Result, Transcriber, Transcription, WordTimestamp};
 use async_trait::async_trait;
 use bbb_audio::AudioChunk;
 use bbb_types::Language;
+use serde::Deserialize;
 use std::path::PathBuf;
 use std::process::Stdio;
 use tokio::process::Command;
+
+/// JSON output from whisper.cpp `--output-json`
+#[derive(Debug, Deserialize)]
+struct WhisperJsonOutput {
+    #[serde(default)]
+    result: WhisperResult,
+    #[serde(default)]
+    transcription: Vec<WhisperSegment>,
+}
+
+/// Result metadata from whisper.cpp JSON
+#[derive(Debug, Default, Deserialize)]
+struct WhisperResult {
+    #[serde(default)]
+    language: String,
+}
+
+/// A transcription segment from whisper.cpp JSON
+#[derive(Debug, Deserialize)]
+struct WhisperSegment {
+    #[serde(default)]
+    offsets: WhisperOffsets,
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    tokens: Vec<WhisperToken>,
+}
+
+/// Timestamp offsets in milliseconds
+#[derive(Debug, Default, Deserialize)]
+struct WhisperOffsets {
+    #[serde(default)]
+    from: u64,
+    #[serde(default)]
+    to: u64,
+}
+
+/// A token with timing info from whisper.cpp JSON
+#[derive(Debug, Deserialize)]
+struct WhisperToken {
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    offsets: WhisperOffsets,
+    /// Probability/confidence for this token
+    #[serde(default)]
+    p: f32,
+}
 
 /// Whisper model sizes
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -168,11 +217,82 @@ impl Transcriber for WhisperTranscriber {
             )));
         }
 
-        // Parse output
-        let stdout = String::from_utf8_lossy(&output.stdout);
+        // Try to parse the JSON file whisper.cpp creates alongside the wav
+        let json_path = temp_wav.path().with_extension("json");
+        if let Ok(json_content) = tokio::fs::read_to_string(&json_path).await {
+            if let Ok(parsed) = serde_json::from_str::<WhisperJsonOutput>(&json_content) {
+                // Clean up the JSON file
+                let _ = tokio::fs::remove_file(&json_path).await;
 
-        // Extract text from whisper output
-        // This is a simplified parser - in production, use the JSON output
+                // Detect language from JSON result
+                let detected_lang = parse_whisper_language(&parsed.result.language)
+                    .or_else(|| self.language.clone())
+                    .unwrap_or(Language::En);
+
+                // Combine all segment texts
+                let text = parsed
+                    .transcription
+                    .iter()
+                    .map(|s| s.text.as_str())
+                    .collect::<Vec<_>>()
+                    .join("")
+                    .trim()
+                    .to_string();
+
+                // Extract word timestamps from tokens
+                let words: Vec<WordTimestamp> = parsed
+                    .transcription
+                    .iter()
+                    .flat_map(|seg| {
+                        seg.tokens
+                            .iter()
+                            .filter(|t| !t.text.trim().is_empty())
+                            .map(|t| WordTimestamp {
+                                word: t.text.trim().to_string(),
+                                start_ms: t.offsets.from,
+                                end_ms: t.offsets.to,
+                                confidence: t.p,
+                            })
+                    })
+                    .collect();
+
+                // Compute segment-level timing
+                let start_ms = parsed
+                    .transcription
+                    .first()
+                    .map(|s| s.offsets.from)
+                    .unwrap_or(0);
+                let end_ms = parsed
+                    .transcription
+                    .last()
+                    .map(|s| s.offsets.to)
+                    .unwrap_or(0);
+
+                // Compute average confidence from tokens
+                let (conf_sum, conf_count) = parsed
+                    .transcription
+                    .iter()
+                    .flat_map(|s| s.tokens.iter())
+                    .fold((0.0f32, 0u32), |(sum, count), t| (sum + t.p, count + 1));
+                let confidence = if conf_count > 0 {
+                    conf_sum / conf_count as f32
+                } else {
+                    1.0
+                };
+
+                return Ok(Transcription {
+                    text,
+                    language: detected_lang,
+                    confidence,
+                    start_ms,
+                    end_ms,
+                    words,
+                });
+            }
+        }
+
+        // Fallback: parse stdout with the line filter
+        let stdout = String::from_utf8_lossy(&output.stdout);
         let text = stdout
             .lines()
             .filter(|l| !l.starts_with('[') && !l.trim().is_empty())
@@ -193,6 +313,32 @@ impl Transcriber for WhisperTranscriber {
 
     fn language(&self) -> Option<Language> {
         self.language.clone()
+    }
+}
+
+/// Parse a whisper language code string into our Language enum
+fn parse_whisper_language(code: &str) -> Option<Language> {
+    match code.trim().to_lowercase().as_str() {
+        "en" | "english" => Some(Language::En),
+        "es" | "spanish" => Some(Language::Es),
+        "fr" | "french" => Some(Language::Fr),
+        "de" | "german" => Some(Language::De),
+        "it" | "italian" => Some(Language::It),
+        "pt" | "portuguese" => Some(Language::Pt),
+        "ru" | "russian" => Some(Language::Ru),
+        "zh" | "chinese" => Some(Language::Zh),
+        "ja" | "japanese" => Some(Language::Ja),
+        "ko" | "korean" => Some(Language::Ko),
+        "ar" | "arabic" => Some(Language::Ar),
+        "hi" | "hindi" => Some(Language::Hi),
+        "nl" | "dutch" => Some(Language::Nl),
+        "pl" | "polish" => Some(Language::Pl),
+        "tr" | "turkish" => Some(Language::Tr),
+        "vi" | "vietnamese" => Some(Language::Vi),
+        "th" | "thai" => Some(Language::Th),
+        "id" | "indonesian" => Some(Language::Id),
+        "" => None,
+        other => Some(Language::Other(other.to_string())),
     }
 }
 
@@ -221,5 +367,77 @@ impl Transcriber for StubTranscriber {
 
     fn language(&self) -> Option<Language> {
         Some(self.language.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_whisper_language() {
+        assert_eq!(parse_whisper_language("en"), Some(Language::En));
+        assert_eq!(parse_whisper_language("english"), Some(Language::En));
+        assert_eq!(parse_whisper_language("ES"), Some(Language::Es));
+        assert_eq!(parse_whisper_language(""), None);
+        assert_eq!(
+            parse_whisper_language("unknown_lang"),
+            Some(Language::Other("unknown_lang".to_string()))
+        );
+    }
+
+    #[test]
+    fn test_whisper_json_parse_full() {
+        let json = r#"{
+            "result": { "language": "en" },
+            "transcription": [
+                {
+                    "offsets": { "from": 0, "to": 3000 },
+                    "text": " Hello world",
+                    "tokens": [
+                        { "text": " Hello", "offsets": { "from": 0, "to": 1500 }, "p": 0.95 },
+                        { "text": " world", "offsets": { "from": 1500, "to": 3000 }, "p": 0.88 }
+                    ]
+                }
+            ]
+        }"#;
+
+        let parsed: WhisperJsonOutput = serde_json::from_str(json).unwrap();
+        assert_eq!(parsed.result.language, "en");
+        assert_eq!(parsed.transcription.len(), 1);
+        assert_eq!(parsed.transcription[0].text, " Hello world");
+        assert_eq!(parsed.transcription[0].tokens.len(), 2);
+        assert!((parsed.transcription[0].tokens[0].p - 0.95).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_whisper_json_parse_empty() {
+        let json = r#"{ "transcription": [] }"#;
+        let parsed: WhisperJsonOutput = serde_json::from_str(json).unwrap();
+        assert!(parsed.transcription.is_empty());
+        assert!(parsed.result.language.is_empty());
+    }
+
+    #[test]
+    fn test_whisper_json_parse_missing_fields() {
+        // Gracefully handle missing optional fields
+        let json = r#"{ "transcription": [{ "text": "test" }] }"#;
+        let parsed: WhisperJsonOutput = serde_json::from_str(json).unwrap();
+        assert_eq!(parsed.transcription[0].text, "test");
+        assert_eq!(parsed.transcription[0].offsets.from, 0);
+        assert!(parsed.transcription[0].tokens.is_empty());
+    }
+
+    #[test]
+    fn test_whisper_model_filenames() {
+        assert_eq!(WhisperModel::Tiny.filename(), "ggml-tiny.bin");
+        assert_eq!(WhisperModel::Base.filename(), "ggml-base.bin");
+        assert_eq!(WhisperModel::LargeV3.filename(), "ggml-large-v3.bin");
+    }
+
+    #[test]
+    fn test_whisper_model_sizes() {
+        assert!(WhisperModel::Tiny.size_mb() < WhisperModel::Base.size_mb());
+        assert!(WhisperModel::Base.size_mb() < WhisperModel::Small.size_mb());
     }
 }

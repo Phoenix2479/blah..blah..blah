@@ -90,16 +90,16 @@ impl ElevenLabsTts {
 #[async_trait]
 impl TextToSpeech for ElevenLabsTts {
     async fn synthesize(&self, text: &str, voice: &TtsVoice) -> Result<SynthesizedAudio> {
-        let _audio_data = self.synthesize_speech(text, &voice.id).await?;
+        let audio_data = self.synthesize_speech(text, &voice.id).await?;
 
-        // Decode MP3 to PCM (simplified - in production use a proper MP3 decoder)
-        // For now, return placeholder
-        let sample_rate = 44100;
-        let duration_ms = (text.len() as u64 * 80) + 200; // Rough estimate
-        let num_samples = (sample_rate as usize * duration_ms as usize) / 1000;
+        let (samples, sample_rate) = decode_mp3_to_pcm(&audio_data)
+            .map_err(|e| Error::SynthesisFailed(format!("MP3 decode error: {}", e)))?;
 
-        // Generate silence as placeholder (real implementation would decode MP3)
-        let samples = vec![0.0f32; num_samples];
+        let duration_ms = if sample_rate > 0 {
+            (samples.len() as u64 * 1000) / sample_rate as u64
+        } else {
+            0
+        };
 
         Ok(SynthesizedAudio {
             samples,
@@ -155,4 +155,85 @@ struct ElevenLabsVoice {
     voice_id: String,
     name: String,
     labels: std::collections::HashMap<String, String>,
+}
+
+/// Decode MP3 bytes to f32 PCM samples using symphonia (pure Rust, no C deps)
+fn decode_mp3_to_pcm(mp3_bytes: &[u8]) -> std::result::Result<(Vec<f32>, u32), String> {
+    use std::io::Cursor;
+    use symphonia::core::audio::SampleBuffer;
+    use symphonia::core::codecs::DecoderOptions;
+    use symphonia::core::formats::FormatOptions;
+    use symphonia::core::io::MediaSourceStream;
+    use symphonia::core::meta::MetadataOptions;
+    use symphonia::core::probe::Hint;
+
+    let cursor = Cursor::new(mp3_bytes.to_vec());
+    let mss = MediaSourceStream::new(Box::new(cursor), Default::default());
+
+    let mut hint = Hint::new();
+    hint.with_extension("mp3");
+
+    let probed = symphonia::default::get_probe()
+        .format(
+            &hint,
+            mss,
+            &FormatOptions::default(),
+            &MetadataOptions::default(),
+        )
+        .map_err(|e| format!("probe failed: {}", e))?;
+
+    let mut format = probed.format;
+    let track = format
+        .default_track()
+        .ok_or_else(|| "no default track".to_string())?;
+    let track_id = track.id;
+    let sample_rate = track.codec_params.sample_rate.unwrap_or(44100);
+
+    let mut decoder = symphonia::default::get_codecs()
+        .make(&track.codec_params, &DecoderOptions::default())
+        .map_err(|e| format!("codec init failed: {}", e))?;
+
+    let mut all_samples = Vec::new();
+
+    loop {
+        let packet = match format.next_packet() {
+            Ok(p) => p,
+            Err(symphonia::core::errors::Error::IoError(ref e))
+                if e.kind() == std::io::ErrorKind::UnexpectedEof =>
+            {
+                break;
+            }
+            Err(_) => break,
+        };
+
+        if packet.track_id() != track_id {
+            continue;
+        }
+
+        let decoded = match decoder.decode(&packet) {
+            Ok(d) => d,
+            Err(_) => continue,
+        };
+
+        let spec = *decoded.spec();
+        let num_frames = decoded.capacity();
+
+        let mut sample_buf = SampleBuffer::<f32>::new(num_frames as u64, spec);
+        sample_buf.copy_interleaved_ref(decoded);
+
+        let samples = sample_buf.samples();
+
+        // Convert to mono if stereo
+        if spec.channels.count() > 1 {
+            let ch = spec.channels.count();
+            for frame in samples.chunks(ch) {
+                let mono: f32 = frame.iter().sum::<f32>() / ch as f32;
+                all_samples.push(mono);
+            }
+        } else {
+            all_samples.extend_from_slice(samples);
+        }
+    }
+
+    Ok((all_samples, sample_rate))
 }

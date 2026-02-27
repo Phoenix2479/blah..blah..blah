@@ -1,0 +1,12 @@
+{
+  "name": "com.blahblahblah.native",
+  "description": "blah..blah..blah Native Messaging Host for real-time voice translation",
+  "path": "/usr/local/bin/bbb-native-host",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://EXTENSION_ID_HERE/"
+  ],
+  "allowed_extensions": [
+    "bbb@blahblahblah.dev"
+  ]
+}

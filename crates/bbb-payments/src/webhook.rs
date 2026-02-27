@@ -2,8 +2,9 @@
 
 use async_stripe::webhook::Webhook;
 use async_stripe::EventType;
-use bbb_config::{Subscription, SubscriptionTier};
-use tracing::{error, info, warn};
+use bbb_config::Subscription;
+use bbb_core::SubscriptionTier;
+use tracing::{info, warn};
 
 /// Handles Stripe webhooks
 pub struct WebhookHandler {
